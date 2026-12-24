@@ -32,10 +32,11 @@
 
 ## 直接使用
 
-如果当前工作区保留了打包产物：
+前往 [GitHub Releases](https://github.com/Zirsn/qimu-workbench/releases/latest) 下载最新发行版：
 
-1. 运行 [`dist/Qimu-Setup-1.1.0.exe`](dist/Qimu-Setup-1.1.0.exe)，按向导安装。安装程序可选择目录，会创建桌面与开始菜单的「栖木」快捷方式。
-2. 也可以不安装，直接运行免安装版 [`dist/win-unpacked/Qimu.exe`](dist/win-unpacked/Qimu.exe)。
+1. 下载并运行 [`Qimu-Setup-1.1.0.exe`](https://github.com/Zirsn/qimu-workbench/releases/download/v1.1.0/Qimu-Setup-1.1.0.exe)，按向导安装。安装程序可选择目录，会创建桌面与开始菜单的「栖木」快捷方式。
+2. 如果当前工作区保留了打包产物，也可以不安装，直接运行免安装版 [`dist/win-unpacked/Qimu.exe`](dist/win-unpacked/Qimu.exe)。
+3. 发行版附件中的 [`SHA256SUMS.txt`](https://github.com/Zirsn/qimu-workbench/releases/download/v1.1.0/SHA256SUMS.txt) 可用于核对安装包。
 
 > 当前安装程序**未配置代码签名证书**。如果 Windows SmartScreen 提示来源未知，这属于未签名应用的正常提示：可点击「更多信息 → 仍要运行」，或自行从源码构建。
 >
