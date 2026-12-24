@@ -28,6 +28,7 @@ test('目录打包：固定时间戳与排序，同一份源文件产出字节�
   // 直接比较 DOS 时间字段，不依赖测试进程所在时区；STORED 避开 zlib 版本差异。
   assert.equal(zip.getEntries()[0].header.timeval, 0x00210000);
   assert.equal(zip.getEntries()[0].header.method, 0);
+  assert.equal(zip.getEntries()[0].header.made, 0x0314);
 });
 
 test('技能库构建：生成索引与包、更新版本时清理旧包，并能检测过期产物', async (t) => {

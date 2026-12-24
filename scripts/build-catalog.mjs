@@ -69,6 +69,9 @@ export function makeReproducibleZip(files) {
     const entry = zip.addFile(file.name, file.data);
     entry.header.method = 0; // STORED
     entry.header.timeval = FIXED_DOS_TIME;
+    // `made` 的高字节标记创建主机（Windows=0x0a，Unix=0x03）；显式固定为 Unix 0x0314，
+    // 否则同一份文件在 Windows 与 Linux CI 上仍会有 4 处头部字节不同。
+    entry.header.made = 0x0314;
     entry.attr = 0;
   }
   return zip.toBuffer();
