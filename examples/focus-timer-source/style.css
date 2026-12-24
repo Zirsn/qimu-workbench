@@ -1,0 +1,671 @@
+/* 片刻 · 专注计时 — 栖木示例技能
+   只依赖本地样式与 design-system.css；不加载网络字体或远程资源。 */
+
+.ft-body {
+  --ft-ring: #2f6555;
+  --ft-glow: rgba(109, 160, 138, 0.24);
+  --ft-cream: #f7eed9;
+  --ft-gold: #d2a15b;
+  min-height: 100vh;
+  background:
+    radial-gradient(1100px 520px at 78% -8%, rgba(187, 204, 187, 0.22), transparent 62%),
+    radial-gradient(820px 480px at 2% 102%, rgba(213, 190, 148, 0.14), transparent 64%),
+    #f4f1e9;
+  color: var(--ink);
+}
+
+.ft-page {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 36px 40px 26px;
+}
+
+.ft-page[data-ready="true"] {
+  animation: ft-enter 0.46s ease both;
+}
+
+.ft-page[data-mode="short"],
+.ft-page[data-mode="long"] {
+  --ft-ring: #b68750;
+  --ft-glow: rgba(203, 167, 110, 0.24);
+}
+
+/* ------------------------------ 顶部 ------------------------------ */
+.ft-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.ft-head-copy { max-width: 760px; }
+
+.ft-eyebrow {
+  margin: 0 0 10px;
+  color: #5e7f70;
+  font-size: 10.5px;
+  letter-spacing: 0.2em;
+}
+
+.ft-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(34px, 3.7vw, 46px);
+  font-weight: 700;
+  line-height: 1.16;
+  letter-spacing: -0.035em;
+  color: #213d32;
+}
+
+.ft-title em {
+  position: relative;
+  color: var(--brand);
+  font-style: normal;
+}
+
+.ft-title em::after {
+  content: "";
+  position: absolute;
+  left: 3%;
+  right: -2%;
+  bottom: -2px;
+  height: 7px;
+  border-radius: 50%;
+  background: linear-gradient(90deg, rgba(210, 161, 91, 0.42), rgba(210, 161, 91, 0.08));
+  transform: rotate(-1.4deg);
+  z-index: -1;
+}
+
+.ft-subtitle {
+  margin: 12px 0 0;
+  max-width: 560px;
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.ft-brand {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  margin-bottom: 4px;
+  border-radius: 22px;
+  background: linear-gradient(148deg, #3d6c5a 0%, #23483b 68%, #1b3a30 100%);
+  box-shadow: 0 14px 28px rgba(27, 59, 47, 0.24), inset 0 1px 0 rgba(255, 250, 232, 0.16);
+}
+
+.ft-brand svg { display: block; width: 54px; height: 54px; }
+
+/* ------------------------------ 主体布局 ------------------------------ */
+.ft-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.24fr) minmax(266px, 0.76fr);
+  gap: 20px;
+  align-items: stretch;
+}
+
+.ft-stage {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 22px 28px 20px;
+  border: 1px solid #eae5da;
+  border-radius: 26px;
+  background:
+    radial-gradient(60% 55% at 50% 44%, rgba(231, 241, 234, 0.65), transparent 72%),
+    linear-gradient(165deg, #fffefb 0%, #fbfaf5 100%);
+  box-shadow: 0 24px 54px rgba(36, 56, 46, 0.09), 0 2px 6px rgba(36, 56, 46, 0.04);
+  overflow: hidden;
+}
+
+.ft-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(rgba(54, 93, 76, 0.14) 0.7px, transparent 0.8px);
+  background-size: 18px 18px;
+  opacity: 0.34;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 45%);
+  mask-image: linear-gradient(to bottom, #000 0%, transparent 45%);
+  pointer-events: none;
+}
+
+.ft-stage-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ft-modes button {
+  min-height: 31px;
+  padding: 0 14px;
+  font-size: 12px;
+  letter-spacing: 0.01em;
+  transition: color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+
+.ft-mode-min {
+  margin-left: 5px;
+  font-size: 10px;
+  font-weight: 600;
+  opacity: 0.5;
+  font-variant-numeric: tabular-nums;
+}
+
+.ft-local-chip {
+  background: transparent;
+  border: 1px solid #e9e5db;
+  color: #6f7e76;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.ft-chip-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #6e9887;
+  box-shadow: 0 0 0 3px rgba(110, 152, 135, 0.12);
+}
+
+/* ------------------------------ 计时表盘 ------------------------------ */
+.ft-clock {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(100%, 354px);
+  aspect-ratio: 1 / 1;
+  margin: 8px auto 6px;
+}
+
+.ft-clock-glow {
+  position: absolute;
+  inset: 13%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 42%, var(--ft-glow), transparent 69%);
+  filter: blur(4px);
+  transform: scale(1.3);
+  opacity: 0.8;
+  transition: background 0.4s ease;
+  pointer-events: none;
+}
+
+.ft-page[data-status="running"] .ft-clock-glow {
+  animation: ft-breathe 5.2s ease-in-out infinite;
+}
+
+.ft-ring {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.ft-ring circle { fill: none; }
+
+.ft-ring-ticks {
+  stroke: rgba(50, 91, 75, 0.2);
+  stroke-width: 1.4;
+  stroke-dasharray: 1.2 11.86;
+  stroke-linecap: round;
+}
+
+.ft-ring-track {
+  stroke: #e9e5db;
+  stroke-width: 9;
+}
+
+.ft-ring-soft {
+  stroke: rgba(52, 93, 78, 0.065);
+  stroke-width: 1.2;
+}
+
+.ft-ring-value {
+  stroke: var(--ft-ring);
+  stroke-width: 9;
+  stroke-linecap: round;
+  stroke-dasharray: 829.38;
+  stroke-dashoffset: 829.38;
+  transition: stroke-dashoffset 0.3s linear, stroke 0.4s ease;
+  filter: drop-shadow(0 2px 5px rgba(38, 83, 67, 0.22));
+}
+
+.ft-clock-face {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: 74%;
+  text-align: center;
+}
+
+.ft-phase {
+  color: #5e7e70;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.19em;
+  padding-left: 0.19em;
+}
+
+.ft-phase::before {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--ft-ring);
+  vertical-align: 2px;
+  opacity: 0.85;
+}
+
+.ft-page[data-status="running"] .ft-phase::before {
+  animation: sk-pulse 1.8s ease-in-out infinite;
+}
+
+.ft-time {
+  display: block;
+  margin-left: -0.02em;
+  color: #1f3b30;
+  font-family: var(--font-serif);
+  font-size: clamp(62px, 6.8vw, 82px);
+  font-weight: 600;
+  line-height: 1.06;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+}
+
+.ft-time-status {
+  min-height: 21px;
+  max-width: 260px;
+  margin-top: 2px;
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+/* ------------------------------ 操作区 ------------------------------ */
+.ft-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.ft-btn {
+  min-width: 122px;
+  min-height: 47px;
+  border-radius: 14px;
+  font-size: 13.5px;
+  letter-spacing: 0.02em;
+  gap: 8px;
+}
+
+.ft-btn--main {
+  min-width: 174px;
+  box-shadow: 0 8px 20px rgba(39, 79, 65, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.13);
+}
+
+.ft-btn--reset {
+  border: 1px solid transparent;
+  color: #58675f;
+}
+
+.ft-btn--reset:hover:not(:disabled) {
+  background: rgba(47, 93, 80, 0.06);
+}
+
+.ft-btn-icon {
+  display: block;
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.ft-icon-pause { display: none; }
+.ft-page[data-status="running"] .ft-icon-play { display: none; }
+.ft-page[data-status="running"] .ft-icon-pause { display: inline; }
+
+.ft-live-note {
+  min-height: 20px;
+  margin: 14px 0 0;
+  color: #68786f;
+  font-size: 12px;
+  line-height: 1.65;
+  text-align: center;
+  letter-spacing: 0.015em;
+}
+
+.ft-live-note::before {
+  content: "·";
+  margin-right: 7px;
+  color: var(--ft-ring);
+  font-weight: 800;
+}
+
+.ft-warning {
+  margin: 10px 0 0;
+  padding: 9px 12px;
+  border: 1px solid #f0dfc0;
+  border-radius: 10px;
+  background: var(--amber-soft);
+  color: #80531a;
+  font-size: 11.5px;
+  line-height: 1.65;
+  text-align: center;
+}
+
+.ft-warning[hidden] { display: none; }
+
+/* ------------------------------ 侧栏 ------------------------------ */
+.ft-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.ft-quote {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 222px;
+  padding: 24px 24px 20px;
+  border-radius: 22px;
+  overflow: hidden;
+  color: #f8f2e4;
+  background:
+    radial-gradient(90% 100% at 100% 0%, rgba(126, 166, 146, 0.3), transparent 58%),
+    linear-gradient(150deg, #34614f 0%, #254a3d 52%, #1b3a30 100%);
+  box-shadow: 0 20px 42px rgba(26, 57, 46, 0.2), inset 0 1px 0 rgba(255, 250, 236, 0.12);
+}
+
+.ft-quote::after {
+  content: "";
+  position: absolute;
+  right: -84px;
+  top: -92px;
+  width: 190px;
+  height: 190px;
+  border: 1px solid rgba(255, 247, 224, 0.13);
+  border-radius: 50%;
+  box-shadow: 0 0 0 26px rgba(255, 247, 224, 0.035), 0 0 0 54px rgba(255, 247, 224, 0.022);
+  pointer-events: none;
+}
+
+.ft-quote-mark {
+  position: absolute;
+  top: 4px;
+  right: 22px;
+  color: rgba(247, 238, 217, 0.14);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 92px;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.ft-quote h2 {
+  position: relative;
+  margin: 0 0 10px;
+  color: #fbf4e6;
+  font-family: var(--font-serif);
+  font-size: 27px;
+  font-weight: 600;
+  line-height: 1.36;
+  letter-spacing: 0.005em;
+}
+
+.ft-quote p {
+  position: relative;
+  max-width: 230px;
+  margin: 0;
+  color: rgba(244, 239, 226, 0.74);
+  font-size: 12px;
+  line-height: 1.85;
+}
+
+.ft-quote-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: 16px;
+  color: #d9b574;
+}
+
+.ft-quote-line span {
+  display: block;
+  width: 42px;
+  height: 1px;
+  background: rgba(249, 235, 207, 0.32);
+}
+
+.ft-quote-line svg {
+  display: block;
+  width: 28px;
+  height: 28px;
+  opacity: 0.92;
+}
+
+.ft-today {
+  padding: 18px 21px 16px;
+  border: 1px solid #ebe6dc;
+  border-radius: 20px;
+  background: #fffefb;
+  box-shadow: 0 10px 26px rgba(38, 54, 46, 0.045);
+}
+
+.ft-card-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ft-mini-eyebrow {
+  margin: 0 0 3px;
+  color: #8b8c82;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.2em;
+}
+
+.ft-today .sk-chip {
+  background: #f1efe8;
+  color: #727c74;
+  font-size: 10px;
+  min-height: 22px;
+  margin-top: 3px;
+}
+
+.ft-stats {
+  display: flex;
+  align-items: stretch;
+  margin-top: 12px;
+  padding: 12px 2px 11px;
+  border-top: 1px solid #f1ede4;
+  border-bottom: 1px solid #f1ede4;
+}
+
+.ft-stat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ft-stat strong {
+  color: var(--brand-ink);
+  font-family: var(--font-serif);
+  font-size: 33px;
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.ft-stat span {
+  color: #7c867e;
+  font-size: 10.5px;
+  line-height: 1.6;
+  letter-spacing: 0.04em;
+}
+
+.ft-stat-divider {
+  width: 1px;
+  margin: 4px 20px;
+  background: var(--line);
+}
+
+.ft-stats-note {
+  margin: 9px 0 0;
+  color: #8c948e;
+  font-size: 10.5px;
+  line-height: 1.65;
+}
+
+.ft-tips {
+  padding: 16px 21px 15px;
+  border: 1px solid #ebe6dc;
+  border-radius: 20px;
+  background: #f7f5ee;
+  box-shadow: none;
+}
+
+.ft-tips .sk-card-title {
+  color: #5c6b62;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+
+.ft-tip-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 11px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ft-tip-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+
+.ft-tip-index {
+  flex: none;
+  padding-top: 2px;
+  color: #a29378;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  line-height: 1.65;
+  letter-spacing: 0.02em;
+}
+
+.ft-tip-list p {
+  margin: 0;
+  color: #65736a;
+  font-size: 11.5px;
+  line-height: 1.68;
+}
+
+.ft-tip-list .sk-kbd {
+  min-width: 19px;
+  height: 19px;
+  margin: 0 2px;
+  padding: 0 5px;
+  font-size: 9.5px;
+  vertical-align: 1px;
+  background: #fffefb;
+}
+
+.ft-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 20px;
+  color: #88938c;
+  font-size: 10.5px;
+  line-height: 1.6;
+  letter-spacing: 0.035em;
+  text-align: center;
+}
+
+.ft-foot-dot {
+  flex: none;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #8aa294;
+}
+
+@keyframes ft-breathe {
+  0%, 100% { transform: scale(1.22); opacity: 0.68; }
+  50% { transform: scale(1.44); opacity: 1; }
+}
+
+@keyframes ft-enter {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ------------------------------ 响应式 ------------------------------ */
+@media (max-width: 940px) {
+  .ft-page { padding: 28px 26px 24px; }
+  .ft-layout { grid-template-columns: 1fr; }
+  .ft-side {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+  }
+  .ft-quote { grid-column: 1 / -1; min-height: 196px; }
+  .ft-quote p { max-width: 420px; }
+  .ft-quote-line { margin-top: 14px; }
+  .ft-tips { grid-column: 1 / -1; }
+  .ft-tips .ft-tip-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .ft-today { align-self: stretch; }
+}
+
+@media (max-width: 640px) {
+  .ft-page { padding: 22px 16px 20px; }
+  .ft-head { align-items: flex-start; margin-bottom: 18px; }
+  .ft-brand { width: 54px; height: 54px; border-radius: 17px; }
+  .ft-brand svg { width: 42px; height: 42px; }
+  .ft-subtitle { font-size: 12.5px; }
+  .ft-stage { padding: 18px 16px 18px; border-radius: 22px; }
+  .ft-stage-top { justify-content: center; }
+  .ft-local-chip { display: none; }
+  .ft-side { display: flex; }
+  .ft-tips .ft-tip-list { display: flex; }
+  .ft-btn { min-width: 108px; padding-left: 12px; padding-right: 12px; }
+  .ft-btn--main { min-width: 154px; }
+  .ft-stat-divider { margin-left: 14px; margin-right: 14px; }
+}
+
+@media (max-height: 700px) and (min-width: 941px) {
+  .ft-page { padding-top: 24px; }
+  .ft-head { margin-bottom: 18px; }
+  .ft-clock { width: min(100%, 310px); }
+}

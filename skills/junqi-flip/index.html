@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="color-scheme" content="light">
+  <title>军棋 · 翻翻棋</title>
+  <link rel="stylesheet" href="./__qimu/design-system.css">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body class="jq-body">
+  <div class="jq-app" id="jq-app" data-ready="false" data-status="playing" data-turn="red" data-thinking="false">
+    <header class="jq-header">
+      <div class="jq-heading">
+        <p class="jq-eyebrow"><span class="jq-eyebrow-line" aria-hidden="true"></span>JUNQI · 沙盘推演</p>
+        <h1 class="jq-title">军棋<span class="jq-title-sep" aria-hidden="true">·</span><em>翻翻棋</em></h1>
+        <p class="jq-subtitle">四行八列，三十二枚暗子。翻开未知，以取舍定胜负。</p>
+      </div>
+      <div class="jq-header-badges" aria-label="棋局特点">
+        <span class="jq-badge"><i class="jq-badge-mark jq-badge-mark--grid" aria-hidden="true"></i>4 × 8 沙盘</span>
+        <span class="jq-badge"><i class="jq-badge-mark jq-badge-mark--dot" aria-hidden="true"></i>三档 AI</span>
+        <span class="jq-badge jq-badge--quiet">本机自动存档</span>
+      </div>
+    </header>
+
+    <main class="jq-layout">
+      <section class="jq-stage" aria-label="对局沙盘">
+        <div class="jq-turnbar" id="jq-turnbar" role="status" aria-live="polite">
+          <div class="jq-turn-main">
+            <span class="jq-turn-dot" id="turn-dot" aria-hidden="true"></span>
+            <div class="jq-turn-copy">
+              <p class="jq-turn-kicker" id="turn-kicker">红方回合 · 你</p>
+              <p class="jq-turn-text" id="turn-text">翻开任意暗子，或移动一枚已翻开的红子。</p>
+            </div>
+          </div>
+          <div class="jq-turn-side">
+            <span class="jq-turn-pill" id="move-pill">已行 0 手</span>
+            <button type="button" class="jq-turn-pill jq-turn-pill--action" id="view-result-btn" hidden>查看结果</button>
+          </div>
+        </div>
+
+        <div class="jq-board-wrap">
+          <div class="jq-board-frame">
+            <div class="jq-board" id="jq-board" role="group" aria-label="四行八列军棋棋盘"></div>
+            <div class="jq-board-sign" aria-hidden="true">
+              <span class="jq-board-sign-line"></span>
+              <span>暗置 · 推演 · 决胜</span>
+              <span class="jq-board-sign-line"></span>
+            </div>
+          </div>
+
+          <div class="jq-result" id="jq-result" role="dialog" aria-modal="false" aria-labelledby="jq-result-title" aria-describedby="jq-result-text" hidden>
+            <div class="jq-result-card">
+              <div class="jq-result-crest" id="result-crest" aria-hidden="true">胜</div>
+              <p class="jq-result-kicker" id="result-kicker">红方获胜</p>
+              <h2 class="jq-result-title" id="jq-result-title">你赢了</h2>
+              <p class="jq-result-text" id="jq-result-text"></p>
+              <div class="jq-result-actions">
+                <button type="button" class="jq-btn jq-btn--primary" id="result-again-btn">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 4v7h-7"/></svg>
+                  再来一局
+                </button>
+                <button type="button" class="jq-btn jq-btn--ghost" id="result-dismiss-btn">查看棋盘</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="jq-ticker" aria-live="polite">
+          <span class="jq-ticker-label"><i aria-hidden="true"></i>战报</span>
+          <p class="jq-ticker-text" id="last-event">洗牌完毕，32 枚棋子已暗置。红方先行，请翻开一枚暗子。</p>
+        </div>
+      </section>
+
+      <aside class="jq-side" aria-label="战局信息与规则">
+        <section class="jq-card jq-status-card" aria-labelledby="status-heading">
+          <div class="jq-card-head">
+            <h2 id="status-heading">战局</h2>
+            <span class="jq-card-meta" id="difficulty-label">标准 AI</span>
+          </div>
+
+          <div class="jq-forces">
+            <div class="jq-force jq-force--red" id="force-red">
+              <div class="jq-force-head">
+                <span class="jq-force-name"><i aria-hidden="true"></i>红方<small>你</small></span>
+                <span class="jq-force-total"><strong id="count-red">16</strong> 子</span>
+              </div>
+              <progress class="jq-force-progress" id="bar-red" max="16" value="16" aria-label="红方剩余棋子"></progress>
+              <div class="jq-force-meta">
+                <span>明 <strong id="revealed-red">0</strong></span>
+                <span>暗 <strong id="hidden-red">16</strong></span>
+                <span>折损 <strong id="lost-red">0</strong></span>
+              </div>
+            </div>
+
+            <div class="jq-force jq-force--blue" id="force-blue">
+              <div class="jq-force-head">
+                <span class="jq-force-name"><i aria-hidden="true"></i>蓝方<small>AI</small></span>
+                <span class="jq-force-total"><strong id="count-blue">16</strong> 子</span>
+              </div>
+              <progress class="jq-force-progress" id="bar-blue" max="16" value="16" aria-label="蓝方剩余棋子"></progress>
+              <div class="jq-force-meta">
+                <span>明 <strong id="revealed-blue">0</strong></span>
+                <span>暗 <strong id="hidden-blue">16</strong></span>
+                <span>折损 <strong id="lost-blue">0</strong></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="jq-actions">
+            <button type="button" class="jq-btn jq-btn--primary" id="new-game-btn">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 4v7h-7"/></svg>
+              新对局
+            </button>
+            <button type="button" class="jq-btn jq-btn--ghost" id="undo-btn" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h9a5 5 0 0 1 0 10H8"/><path d="M8 6l-4 4 4 4"/></svg>
+              悔棋
+            </button>
+          </div>
+
+          <div class="jq-setting">
+            <div class="jq-setting-head">
+              <span class="jq-setting-name">蓝方棋力</span>
+              <span class="jq-setting-hint" id="difficulty-hint">蓝方会权衡得失，稳扎稳打。</span>
+            </div>
+            <div class="jq-segment" id="difficulty-seg" role="group" aria-label="选择 AI 难度">
+              <button type="button" data-level="easy" aria-pressed="false">轻松</button>
+              <button type="button" data-level="normal" aria-pressed="true" class="is-active">标准</button>
+              <button type="button" data-level="hard" aria-pressed="false">挑战</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="jq-card jq-log-card" aria-labelledby="log-heading">
+          <div class="jq-card-head">
+            <h2 id="log-heading">对局记录</h2>
+            <span class="jq-card-meta jq-card-meta--mono" id="no-capture-info">和棋计数 0 / 60</span>
+          </div>
+          <ol class="jq-log" id="jq-log" aria-live="polite" aria-label="最近的对局记录"></ol>
+        </section>
+
+        <section class="jq-card jq-intel-card" aria-labelledby="intel-heading">
+          <div class="jq-card-head">
+            <h2 id="intel-heading">兵种速查</h2>
+            <span class="jq-card-meta">大吃小 · 同级同归</span>
+          </div>
+
+          <div class="jq-ladder" aria-label="军衔从高到低：司令、军长、师长、旅长、团长、营长、连长、排长、工兵">
+            <span>司令</span><span>军长</span><span>师长</span><span>旅长</span><span>团长</span><span>营长</span><span>连长</span><span>排长</span><span>工兵</span>
+          </div>
+
+          <ul class="jq-special-list">
+            <li>
+              <span class="jq-chip jq-chip--gold">工兵</span>
+              <p>唯一能排除地雷的棋子；排雷后工兵留在原地。其余棋子攻雷会阵亡，地雷不动。</p>
+            </li>
+            <li>
+              <span class="jq-chip jq-chip--bomb">炸弹</span>
+              <p>可与任何棋子同归于尽，包括司令和地雷。</p>
+            </li>
+            <li>
+              <span class="jq-chip jq-chip--ink">雷旗</span>
+              <p>地雷与军旗不可移动；军旗被夺，对局立即结束。</p>
+            </li>
+          </ul>
+
+          <details class="jq-rules">
+            <summary>
+              <span>完整规则与棋子构成</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </summary>
+            <div class="jq-rules-body">
+              <p class="jq-rules-lead"><strong>每方 16 枚：</strong>司令、军长、师长、旅长、团长、营长各 1；连长、排长、工兵、地雷各 2；炸弹、军旗各 1。32 枚棋子随机暗置，执红的你先行。</p>
+              <ol>
+                <li><strong>回合行动二选一：</strong>翻开任意一枚暗子并结束回合；或移动一枚已翻开的己方棋子。</li>
+                <li><strong>移动与攻击：</strong>只能向上、下、左、右走一格。移到空格即移动；移到相邻的已亮敌子上即攻击。不能走到己方明子上，不能攻击暗子，也不能越过棋子。</li>
+                <li><strong>军衔相克：</strong>司令 &gt; 军长 &gt; 师长 &gt; 旅长 &gt; 团长 &gt; 营长 &gt; 连长 &gt; 排长 &gt; 工兵。大吃小，同级同归于尽。</li>
+                <li><strong>特殊棋子：</strong>炸弹主动攻击或被动遇敌都会同归于尽；工兵攻雷时排雷并存活，其他子攻雷则攻方阵亡、地雷留下；地雷与军旗翻明后不能移动。</li>
+                <li><strong>胜负：</strong>夺得对方军旗立即获胜，炸掉军旗也算夺旗。对方没有任何合法行动时也判负。连续 60 个半回合没有发生战斗，判为和棋。</li>
+                <li><strong>关于 AI：</strong>三档棋力都只利用已翻开的棋子和公开的兵种数量推测风险，不会查看暗子的身份与位置。</li>
+              </ol>
+              <p class="jq-rules-foot">这是适合短局对弈的轻量翻翻棋：保留军衔相克、炸弹、工兵与地雷，将棋盘简化为 4 × 8。悔棋会回退你和蓝方的整个上一回合；每局自动保存在本机，关闭后再打开可继续。</p>
+            </div>
+          </details>
+        </section>
+
+        <p class="jq-footnote"><span class="jq-footnote-dot" aria-hidden="true"></span>本机离线运行 · 棋局与偏好只保存在此设备</p>
+      </aside>
+    </main>
+  </div>
+
+  <div class="jq-toast" id="jq-toast" role="status" aria-live="polite"></div>
+
+  <script src="./__qimu/qimu-skill.js"></script>
+  <script src="./engine.js"></script>
+  <script src="./ai.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>中国象棋 · 栖木</title>
+  <link rel="stylesheet" href="./__qimu/design-system.css">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main class="sk-page xq-page">
+    <header class="xq-head">
+      <div>
+        <p class="sk-eyebrow">XIANGQI · 对弈</p>
+        <h1 class="sk-title xq-title">楚河 · 象棋</h1>
+        <p class="sk-subtitle">一盘慢棋，一段安静的思考。</p>
+      </div>
+      <div class="xq-head-actions">
+        <button type="button" class="sk-btn sk-btn--primary" id="new-game-btn">
+          <svg class="xq-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          新对局
+        </button>
+        <button type="button" class="sk-btn" id="undo-btn">
+          <svg class="xq-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4.5 11.5 9 16"/><path d="M5 11.5h8.5a5 5 0 0 1 5 5V18"/></svg>
+          悔棋
+        </button>
+      </div>
+    </header>
+
+    <div class="xq-layout">
+      <section class="xq-board-col" aria-label="棋盘">
+        <div class="xq-board-frame">
+          <div class="xq-board" id="xq-board">
+            <svg class="xq-lines" viewBox="0 0 900 1000" aria-hidden="true" focusable="false">
+              <rect x="45" y="50" width="810" height="900" fill="none" stroke="#694a31" stroke-width="2.2" opacity=".72"/>
+              <g fill="none" stroke="#67482f" stroke-width="2.5" stroke-linecap="square">
+                <path d="M60 65H840M60 161.667H840M60 258.333H840M60 355H840M60 451.667H840M60 548.333H840M60 645H840M60 741.667H840M60 838.333H840M60 935H840"/>
+                <path d="M60 65V935M840 65V935"/>
+                <path d="M157.5 65V451.667M255 65V451.667M352.5 65V451.667M450 65V451.667M547.5 65V451.667M645 65V451.667M742.5 65V451.667"/>
+                <path d="M157.5 548.333V935M255 548.333V935M352.5 548.333V935M450 548.333V935M547.5 548.333V935M645 548.333V935M742.5 548.333V935"/>
+                <path d="m352.5 65 195 193.333M547.5 65 352.5 258.333M352.5 741.667 547.5 935M547.5 741.667 352.5 935" stroke-width="2.2"/>
+              </g>
+              <g fill="#765336" opacity=".32">
+                <circle cx="60" cy="355" r="3.2"/><circle cx="255" cy="355" r="3.2"/><circle cx="450" cy="355" r="3.2"/><circle cx="645" cy="355" r="3.2"/><circle cx="840" cy="355" r="3.2"/>
+                <circle cx="60" cy="645" r="3.2"/><circle cx="255" cy="645" r="3.2"/><circle cx="450" cy="645" r="3.2"/><circle cx="645" cy="645" r="3.2"/><circle cx="840" cy="645" r="3.2"/>
+                <circle cx="157.5" cy="258.333" r="3.2"/><circle cx="742.5" cy="258.333" r="3.2"/><circle cx="157.5" cy="741.667" r="3.2"/><circle cx="742.5" cy="741.667" r="3.2"/>
+              </g>
+              <g fill="#785637" opacity=".6" font-family="KaiTi, STKaiti, 'Noto Serif SC', serif" font-size="46" font-weight="700" letter-spacing="12" text-anchor="middle">
+                <text x="276" y="527">楚 河</text>
+                <text x="638" y="527">汉 界</text>
+              </g>
+            </svg>
+            <div class="xq-layer" id="xq-layer"></div>
+          </div>
+        </div>
+        <p class="xq-caption"><span class="xq-caption-mark"></span>红方在下，黑方在上<span class="xq-caption-dot">·</span>点击棋子查看可走的位置<span class="xq-caption-dot">·</span>按 Esc 取消选择</p>
+      </section>
+
+      <aside class="xq-panel" aria-label="对局信息">
+        <section class="sk-card xq-card xq-status-card" id="xq-status" aria-live="polite"></section>
+
+        <section class="sk-card xq-card xq-settings-card">
+          <div class="xq-setting-row">
+            <span class="xq-setting-label">对弈方式</span>
+            <div class="sk-segment" id="mode-group" role="group" aria-label="对弈方式">
+              <button type="button" data-mode="ai">人机对弈</button>
+              <button type="button" data-mode="local">双人对弈</button>
+            </div>
+          </div>
+          <div class="xq-setting-row" id="level-row">
+            <span class="xq-setting-label">电脑棋力</span>
+            <div class="sk-segment" id="level-group" role="group" aria-label="电脑棋力">
+              <button type="button" data-level="easy">入门</button>
+              <button type="button" data-level="medium">进阶</button>
+              <button type="button" data-level="hard">棋手</button>
+            </div>
+          </div>
+          <p class="xq-settings-tip">切换方式或难度，会开始一盘新棋。</p>
+        </section>
+
+        <section class="sk-card xq-card xq-record-card">
+          <div class="xq-record-head">
+            <h2 class="sk-card-title">棋谱</h2>
+            <span class="xq-count" id="move-count">0 步</span>
+          </div>
+          <div class="xq-captured">
+            <div class="xq-captured-row">
+              <span class="xq-captured-label"><i class="xq-captured-dot xq-captured-dot--red"></i>红方所获</span>
+              <div class="xq-captured-list" id="captured-by-red"></div>
+            </div>
+            <div class="xq-captured-row">
+              <span class="xq-captured-label"><i class="xq-captured-dot xq-captured-dot--black"></i>黑方所获</span>
+              <div class="xq-captured-list" id="captured-by-black"></div>
+            </div>
+          </div>
+          <div class="xq-log" id="move-log"></div>
+        </section>
+
+        <p class="xq-foot-note"><span class="xq-foot-leaf"></span>落子有声，思考无声。所有对局都留在本机。</p>
+      </aside>
+    </div>
+  </main>
+
+  <script src="./__qimu/qimu-skill.js"></script>
+  <script src="./engine.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

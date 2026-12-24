@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self' data:">
+  <title>片刻 · 专注计时 · 栖木</title>
+  <link rel="stylesheet" href="./__qimu/design-system.css">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body class="ft-body">
+  <div id="focus-root" class="ft-page" data-ready="false" data-mode="focus" data-status="idle">
+    <header class="ft-head">
+      <div class="ft-head-copy">
+        <p class="sk-eyebrow ft-eyebrow">QIMU SKILL · 片刻</p>
+        <h1 class="ft-title">给自己，<em>片刻</em>。</h1>
+        <p class="ft-subtitle">一个不催促你的专注计时器。选好节奏，按下开始，剩下的交给时间。</p>
+      </div>
+      <div class="ft-brand" aria-hidden="true">
+        <svg viewBox="0 0 64 64" focusable="false">
+          <path d="M50.5 10.5C32 10.8 16.8 21.2 16.8 36.4c0 8 6.5 14.2 14.4 14.2 15.3 0 22.4-16.5 19.3-40.1Z" fill="#f7eed9"/>
+          <path d="M21.8 47.5c7.6-8.8 14.6-16.3 23.2-24.3" fill="none" stroke="#31584a" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M35.8 32.2c3.5.3 6.3 1.2 8.6 2.7" fill="none" stroke="#31584a" stroke-width="1.7" stroke-linecap="round" opacity=".68"/>
+          <circle cx="49.5" cy="50.5" r="4.3" fill="#d9a75e"/>
+        </svg>
+      </div>
+    </header>
+
+    <main class="ft-layout">
+      <section class="ft-stage" aria-label="专注计时器">
+        <div class="ft-stage-top">
+          <div class="sk-segment ft-modes" role="group" aria-label="选择计时模式">
+            <button type="button" data-mode-btn="focus" aria-pressed="true">专注<span class="ft-mode-min">25′</span></button>
+            <button type="button" data-mode-btn="short" aria-pressed="false">短休<span class="ft-mode-min">5′</span></button>
+            <button type="button" data-mode-btn="long" aria-pressed="false">长休<span class="ft-mode-min">15′</span></button>
+          </div>
+          <span class="sk-chip ft-local-chip"><span class="ft-chip-dot" aria-hidden="true"></span>本地计时</span>
+        </div>
+
+        <div class="ft-clock">
+          <div class="ft-clock-glow" aria-hidden="true"></div>
+          <svg class="ft-ring" viewBox="0 0 320 320" aria-hidden="true" focusable="false">
+            <circle class="ft-ring-ticks" cx="160" cy="160" r="147"></circle>
+            <circle class="ft-ring-track" cx="160" cy="160" r="132"></circle>
+            <circle class="ft-ring-soft" cx="160" cy="160" r="116"></circle>
+            <circle id="timer-ring" class="ft-ring-value" cx="160" cy="160" r="132" transform="rotate(-90 160 160)"></circle>
+          </svg>
+          <div class="ft-clock-face">
+            <span id="phase-label" class="ft-phase">专注时间</span>
+            <strong id="time-display" class="ft-time" aria-label="剩余时间">25:00</strong>
+            <span id="time-status" class="ft-time-status">准备好，就从此刻开始。</span>
+          </div>
+        </div>
+
+        <div class="ft-controls">
+          <button id="reset-btn" type="button" class="sk-btn sk-btn--ghost sk-btn--lg ft-btn ft-btn--reset" disabled aria-label="重置本轮计时">
+            <svg class="ft-btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M5.5 9.5A7.5 7.5 0 1 1 4.8 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              <path d="M5.2 4.8v5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>重置</span>
+          </button>
+          <button id="start-btn" type="button" class="sk-btn sk-btn--primary sk-btn--lg ft-btn ft-btn--main" aria-keyshortcuts="Space">
+            <svg class="ft-btn-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path class="ft-icon-play" d="M8.4 5.2v13.6L19 12z" fill="currentColor"></path>
+              <g class="ft-icon-pause"><rect x="6.8" y="5" width="4" height="14" rx="1.1" fill="currentColor"></rect><rect x="13.2" y="5" width="4" height="14" rx="1.1" fill="currentColor"></rect></g>
+            </svg>
+            <span id="start-label">开始专注</span>
+          </button>
+        </div>
+
+        <p id="live-note" class="ft-live-note" role="status" aria-live="polite">25 分钟，只做一件事。</p>
+        <p id="storage-warning" class="ft-warning" role="alert" hidden></p>
+      </section>
+
+      <aside class="ft-side" aria-label="专注建议与今日记录">
+        <section class="ft-quote">
+          <span class="ft-quote-mark" aria-hidden="true">“</span>
+          <h2>此刻，<br>只做一件事。</h2>
+          <p>把注意力从纷杂里轻轻收回来，留给眼前这一小段时光。</p>
+          <div class="ft-quote-line" aria-hidden="true"><span></span>
+            <svg viewBox="0 0 32 32" focusable="false"><path d="M25 6C14 6 7 11 7 19c0 4 3 7 7 7 7 0 11-8 11-20Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 24c5-6 9-10 14-14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </div>
+        </section>
+
+        <section class="sk-card ft-today" aria-label="今日专注记录">
+          <div class="ft-card-title-row">
+            <div>
+              <p class="ft-mini-eyebrow">TODAY</p>
+              <h2 class="sk-card-title">今日的片刻</h2>
+            </div>
+            <span id="today-chip" class="sk-chip">今天</span>
+          </div>
+          <div class="ft-stats">
+            <div class="ft-stat">
+              <strong id="stat-rounds">0</strong>
+              <span>完成轮数</span>
+            </div>
+            <div class="ft-stat-divider" aria-hidden="true"></div>
+            <div class="ft-stat">
+              <strong id="stat-minutes">0</strong>
+              <span>专注分钟</span>
+            </div>
+          </div>
+          <p id="stats-note" class="ft-stats-note">每一次完整的专注，都会安静地记在这里。</p>
+        </section>
+
+        <section class="sk-card sk-card--soft ft-tips">
+          <h2 class="sk-card-title">一点小提示</h2>
+          <ul class="ft-tip-list">
+            <li><span class="ft-tip-index">01</span><p>开始后可以切到别的模块，计时不会停。</p></li>
+            <li><span class="ft-tip-index">02</span><p>短休和长休不计入专注，放心休息。</p></li>
+            <li><span class="ft-tip-index">03</span><p><kbd class="sk-kbd">空格</kbd> 开始或暂停，<kbd class="sk-kbd">R</kbd> 重置本轮。</p></li>
+          </ul>
+        </section>
+      </aside>
+    </main>
+
+    <footer class="ft-foot">
+      <span class="ft-foot-dot" aria-hidden="true"></span>所有计时与记录只保存在这台电脑 · 栖木技能
+    </footer>
+  </div>
+
+  <noscript>需要启用 JavaScript 才能使用专注计时。</noscript>
+  <script src="./__qimu/qimu-skill.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

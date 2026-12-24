@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Java 工坊 · 栖木</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body data-theme="java">
+  <svg class="sprite" aria-hidden="true" focusable="false" width="0" height="0">
+    <symbol id="i-coffee" viewBox="0 0 24 24"><path d="M5 8.5h11v5.5a4.5 4.5 0 0 1-4.5 4.5H9.5A4.5 4.5 0 0 1 5 14z"/><path d="M16 10.5h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 4.5c-.7.8-.7 1.5 0 2.3s.7 1.5 0 2.2M12 4.5c-.7.8-.7 1.5 0 2.3s.7 1.5 0 2.2"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3.5v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4 17.5v2.2h16v-2.2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5.3c0 4.5 2.9 8.1 7 9.7 4.1-1.6 7-5.2 7-9.7V6z"/><path d="m8.8 12 2.2 2.2 4.3-4.5"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 7v5h-5"/><path d="M4.8 16.5A8 8 0 0 1 19 9"/><path d="M4 17v-5h5"/><path d="M19.2 7.5A8 8 0 0 1 5 15"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5V18a1.5 1.5 0 0 0 1.5 1.5h14a1.5 1.5 0 0 0 1.5-1.5V9.2A1.5 1.5 0 0 0 19 7.7h-8l-2-2.2H5a1.5 1.5 0 0 0-1.5 2z"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4 10.5 13.5"/><path d="M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5"/><path d="M12 16.3v.2"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13.5 6.5 5.5 5.5-5.5 5.5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m8.5 5.8 9.5 6.2-9.5 6.2z"/></symbol>
+  </svg>
+
+  <div class="page" id="download-app" data-ready="false">
+    <header class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="eyebrow-line"></span>JAVA STUDIO <span class="eyebrow-dot">·</span> 官方安装包</p>
+        <h1>把 Java，<em>稳稳装进电脑。</em></h1>
+        <p class="lead">选择一个长期支持版本，栖木会从 Eclipse Adoptium 官方地址获取安装包，逐字节校验后保存到本机。安装这一步，由你决定何时开始。</p>
+      </div>
+      <div class="hero-mark" aria-hidden="true">
+        <div class="mark-ring">
+          <div class="mark-tile"><svg><use href="#i-coffee"></use></svg></div>
+        </div>
+        <p>获取 · 校验 · 由你安装</p>
+      </div>
+    </header>
+
+    <main class="layout">
+      <div class="primary-col">
+        <section class="block" aria-labelledby="versions-title">
+          <div class="section-head">
+            <span class="section-no">01</span>
+            <div>
+              <h2 id="versions-title">选择要获取的版本</h2>
+              <p>两个版本都是长期支持版，按你的项目需要选择即可。</p>
+            </div>
+          </div>
+          <div class="versions" id="versions" role="radiogroup" aria-labelledby="versions-title">
+            <div class="version-skeleton"></div>
+            <div class="version-skeleton"></div>
+          </div>
+        </section>
+
+        <section class="download-panel" id="download-panel" data-state="idle" aria-labelledby="selected-name">
+          <div class="file-row">
+            <div class="file-icon" aria-hidden="true"><svg><use href="#i-coffee"></use></svg></div>
+            <div class="file-text">
+              <p class="mini-label">当前安装包</p>
+              <h2 id="selected-name">正在读取下载列表…</h2>
+              <p id="selected-meta">请稍候</p>
+            </div>
+            <span class="status-chip" id="status-chip"><span class="status-dot"></span><span id="status-text">准备中</span></span>
+          </div>
+
+          <div class="progress-block">
+            <div class="progress-top">
+              <span id="progress-label">准备就绪后即可下载</span>
+              <span id="progress-percent">0%</span>
+            </div>
+            <div class="track" id="progress-track" role="progressbar" aria-label="下载进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div class="fill" id="progress-fill"></div>
+            </div>
+            <div class="progress-bottom">
+              <span id="progress-bytes"></span>
+              <span id="progress-speed"></span>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button class="btn btn-primary" id="btn-primary" type="button" disabled>
+              <svg><use id="primary-icon" href="#i-download"></use></svg>
+              <span id="primary-label">正在准备…</span>
+            </button>
+            <button class="btn btn-ghost" id="btn-secondary" type="button" hidden>
+              <svg><use id="secondary-icon" href="#i-x"></use></svg>
+              <span id="secondary-label">取消下载</span>
+            </button>
+          </div>
+          <div class="notice" id="notice" role="status" aria-live="polite" hidden>
+            <svg><use id="notice-icon" href="#i-shield"></use></svg>
+            <span id="notice-text"></span>
+          </div>
+        </section>
+
+        <div class="steps-row" aria-label="使用步骤">
+          <div class="step"><span>01</span><p><strong>选一个版本</strong><small>最新的 LTS，或更稳妥的旧 LTS。</small></p></div>
+          <div class="step"><span>02</span><p><strong>下载并校验</strong><small>完成后核对文件大小与 SHA-256。</small></p></div>
+          <div class="step"><span>03</span><p><strong>由你手动安装</strong><small>打开安装包，跟随 Windows 安装向导。</small></p></div>
+        </div>
+      </div>
+
+      <aside class="secondary-col">
+        <section class="aside-card env-card" aria-labelledby="env-title">
+          <div class="aside-head">
+            <div>
+              <p class="mini-label">本机状态</p>
+              <h2 id="env-title">JDK 检测</h2>
+            </div>
+            <button type="button" class="link-btn" id="btn-refresh"><svg><use href="#i-refresh"></use></svg><span>重新检测</span></button>
+          </div>
+          <div id="env-result" class="env-result is-loading">
+            <span class="spinner" aria-hidden="true"></span>
+            <div><strong>正在检测本机环境…</strong><p>只读取版本信息，不会修改系统。</p></div>
+          </div>
+          <p class="aside-note">检测是可选的。还没有安装也可以先下载安装包；装好后回到这里点击“重新检测”。</p>
+        </section>
+
+        <section class="aside-card detail-card" aria-labelledby="detail-title">
+          <p class="mini-label">安装包档案</p>
+          <h2 id="detail-title" class="detail-title">这份文件的来历</h2>
+          <dl class="facts">
+            <div><dt>发行商</dt><dd id="fact-publisher">—</dd></div>
+            <div><dt>版本</dt><dd id="fact-version">—</dd></div>
+            <div><dt>文件大小</dt><dd id="fact-size">—</dd></div>
+            <div><dt>许可协议</dt><dd id="fact-license">—</dd></div>
+            <div class="fact-wide"><dt>SHA-256 校验值</dt><dd class="hash" id="fact-sha">—</dd></div>
+            <div class="fact-wide"><dt>保存到</dt><dd class="path" id="fact-directory">—</dd></div>
+          </dl>
+          <button type="button" class="source-link" id="btn-source">
+            <span class="source-icon"><svg><use href="#i-external"></use></svg></span>
+            <span class="source-text"><strong>打开官方发布页</strong><small>在浏览器中查看 Adoptium 的版本与说明</small></span>
+            <svg class="source-arrow"><use href="#i-arrow"></use></svg>
+          </button>
+          <p class="aside-footnote">栖木不会自动运行安装程序。打开安装包后，请核对发行商与版本，并按安装向导的提示完成。若安装后未被自动识别，可在「偏好设置 → 本机环境」中手动选择 JDK 路径。</p>
+        </section>
+      </aside>
+    </main>
+
+    <footer class="page-foot">
+      <span>栖木 QIMU <span class="foot-dot">·</span> Java 工坊</span>
+      <span class="foot-note"><svg aria-hidden="true"><use href="#i-shield"></use></svg>安装包来自官方地址，校验与保存均在本机完成</span>
+    </footer>
+  </div>
+
+  <script src="./__qimu/qimu-skill.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

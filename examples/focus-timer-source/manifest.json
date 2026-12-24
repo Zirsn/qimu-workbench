@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "qimu-focus-timer",
+  "name": "片刻 · 专注计时",
+  "tagline": "留给眼前一件事，二十五分钟刚刚好。",
+  "description": "一个安静的专注计时器，提供 25 分钟专注、5 分钟短休和 15 分钟长休三种节奏。计时状态与今日完成记录只保存在本机；切换模块或重新载入后，正在进行的计时也会继续。",
+  "version": "1.0.0",
+  "author": "栖木工作台",
+  "category": "tools",
+  "icon": "timer",
+  "accent": "#4f7464",
+  "tags": ["专注", "计时", "本地数据"],
+  "features": [
+    "25 分钟专注、5 分钟短休与 15 分钟长休",
+    "离开页面后仍按真实时间继续计时",
+    "今日完成轮数与专注分钟保存在本机",
+    "空格键开始或暂停，R 键重置本轮"
+  ],
+  "permissions": [],
+  "entry": "index.html",
+  "style": "style.css",
+  "featured": false,
+  "order": 100
+}

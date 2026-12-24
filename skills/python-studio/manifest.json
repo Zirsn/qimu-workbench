@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "id": "python-studio",
+  "name": "Python 工坊",
+  "tagline": "获取官方 Python 安装包，下载、校验，再交给 Python 安装向导。",
+  "description": "一个只负责下载 Python 安装包的助手。从 Python Software Foundation 官方地址获取适用于 64 位 Windows 的 Python 3.15 或 3.14 安装程序，实时显示进度并校验 SHA-256；下载完成后由你决定何时打开安装。它不运行代码，也不会替你静默安装。",
+  "version": "1.1.0",
+  "author": "栖木工作台",
+  "category": "code",
+  "icon": "code",
+  "accent": "#2e6a84",
+  "tags": ["Python", "安装包", "官方源", "下载助手"],
+  "features": ["Python Software Foundation 官方地址", "最新稳定版与成熟稳定版可选", "显示下载进度并支持取消和重试", "SHA-256 完整性校验", "检测本机是否已安装 Python"],
+  "permissions": ["download:file"],
+  "requires": [
+    { "runtime": "python", "label": "Python 检测（可选，不影响下载）" }
+  ],
+  "downloads": [
+    {
+      "id": "python-315",
+      "name": "Python 3.15.3",
+      "version": "3.15.3",
+      "publisher": "Python Software Foundation",
+      "fileName": "python-3.15.3-amd64.exe",
+      "size": 35859152,
+      "sha256": "fe13ff24929b14629d05df373260205465162c847e940ecd00afe7a30b182403",
+      "url": "https://www.python.org/ftp/python/3.15.3/python-3.15.3-amd64.exe",
+      "page": "https://www.python.org/downloads/release/python-3153/",
+      "license": "PSF License",
+      "note": "最新稳定版 · 64 位 Windows 安装程序",
+      "recommended": true
+    },
+    {
+      "id": "python-314",
+      "name": "Python 3.14.11",
+      "version": "3.14.11",
+      "publisher": "Python Software Foundation",
+      "fileName": "python-3.14.11-amd64.exe",
+      "size": 33396784,
+      "sha256": "6151191bc5710e215e92edd214056313415330105e563c8028b78054539dabae",
+      "url": "https://www.python.org/ftp/python/3.14.11/python-3.14.11-amd64.exe",
+      "page": "https://www.python.org/downloads/release/python-31411/",
+      "license": "PSF License",
+      "note": "成熟稳定版 · 64 位 Windows 安装程序",
+      "recommended": false
+    }
+  ],
+  "entry": "index.html",
+  "style": "style.css",
+  "featured": true,
+  "order": 20
+}

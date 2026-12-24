@@ -1,0 +1,77 @@
+{
+  "name": "qimu-workbench",
+  "version": "1.1.0",
+  "description": "栖木 · 安静、克制的模块化桌面工作台：按需安装下载、棋牌、计时等技能。",
+  "main": "src/main/main.js",
+  "private": true,
+  "author": "Qimu",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron .",
+    "test": "node --test tests/unit/*.test.mjs",
+    "test:e2e": "node tests/e2e/run-e2e.mjs",
+    "pack": "electron-builder --win --dir",
+    "dist": "electron-builder --win nsis",
+    "make:icon": "python scripts/make_icon.py",
+    "make:example": "node scripts/make-example-skill.mjs"
+  },
+  "dependencies": {
+    "adm-zip": "0.6.1"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "playwright-core": "1.66.1"
+  },
+  "build": {
+    "appId": "com.qimu.workbench",
+    "productName": "Qimu",
+    "copyright": "Copyright © 2026 Qimu",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "skills",
+        "to": "skills",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "Qimu-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "栖木",
+      "installerLanguages": [
+        "zh_CN",
+        "en_US"
+      ],
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "uninstallDisplayName": "栖木工作台"
+    }
+  }
+}
