@@ -3,7 +3,7 @@
 const { AppError } = require('./skill-service');
 const { detectRuntimes, normalizeJavaHome } = require('./runtime-service');
 
-function registerIpc({ ipcMain, dialog, shell, skillService, downloadService, getWindow, appVersion }) {
+function registerIpc({ ipcMain, dialog, shell, skillService, downloadService, broadcastCatalog, getWindow, appVersion }) {
   const handle = (channel, task) => {
     ipcMain.handle(channel, async (event, payload) => {
       try {
@@ -48,6 +48,17 @@ function registerIpc({ ipcMain, dialog, shell, skillService, downloadService, ge
     if (typeof id !== 'string') throw new AppError('INVALID_REQUEST', '缺少技能 ID。');
     await downloadService?.cancelSkill(id);
     return skillService.installFromCatalog(id);
+  });
+
+  handle('skills:refresh-catalog', async () => {
+    try {
+      const boot = await skillService.refreshCatalog();
+      await broadcastCatalog?.();
+      return boot;
+    } catch (error) {
+      await broadcastCatalog?.();
+      throw error;
+    }
   });
 
   handle('skills:uninstall', async ({ id }) => {

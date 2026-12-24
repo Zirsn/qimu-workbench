@@ -1,10 +1,237 @@
 {
-  "schemaVersion": 1,
-  "updatedAt": "2026-12-24",
+  "schemaVersion": 2,
+  "repository": "https://github.com/Zirsn/qimu-workbench",
+  "updatedAt": "2026-12-24T15:41:31.953Z",
   "skills": [
-    "java-studio",
-    "python-studio",
-    "chinese-chess",
-    "junqi-flip"
+    {
+      "id": "java-studio",
+      "manifest": {
+        "schemaVersion": 1,
+        "id": "java-studio",
+        "name": "Java 工坊",
+        "tagline": "官方 JDK 安装包，下载、校验，再由你安装。",
+        "description": "一个只负责下载 Java 安装包的助手。从 Eclipse Adoptium 官方地址获取 Temurin JDK 25 或 21，实时显示进度并校验 SHA-256；下载完成后由你决定何时打开安装程序。它不运行代码，也不会替你静默安装。",
+        "category": "code",
+        "version": "1.1.0",
+        "author": "栖木工作台",
+        "icon": "coffee",
+        "accent": "#ad6433",
+        "tags": [
+          "Java",
+          "JDK",
+          "安装包",
+          "下载助手"
+        ],
+        "features": [
+          "两个 Eclipse Adoptium 长期支持版本",
+          "显示下载进度并支持取消和重试",
+          "SHA-256 完整性校验",
+          "检测本机是否已安装 JDK",
+          "由你手动打开安装包或定位文件"
+        ],
+        "permissions": [
+          "download:file"
+        ],
+        "requires": [
+          {
+            "runtime": "java",
+            "label": "JDK 检测（可选，不影响下载）"
+          }
+        ],
+        "downloads": [
+          {
+            "id": "temurin-25",
+            "name": "Eclipse Temurin JDK 25",
+            "version": "25.0.5.1+2",
+            "publisher": "Eclipse Adoptium",
+            "fileName": "OpenJDK25U-jdk_x64_windows_hotspot_25.0.5.1_2.msi",
+            "size": 116097024,
+            "sha256": "26599896b3fba3e3017c2e823a3fbb286a8a7b8a76f7dd05069e1a731f514513",
+            "url": "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jdk_x64_windows_hotspot_25.0.5.1_2.msi",
+            "page": "https://adoptium.net/temurin/releases/",
+            "license": "GPLv2 + Classpath Exception",
+            "note": "LTS 长期支持版 · 推荐用于新项目",
+            "recommended": true
+          },
+          {
+            "id": "temurin-21",
+            "name": "Eclipse Temurin JDK 21",
+            "version": "21.0.13.1+2",
+            "publisher": "Eclipse Adoptium",
+            "fileName": "OpenJDK21U-jdk_x64_windows_hotspot_21.0.13.1_2.msi",
+            "size": 179687424,
+            "sha256": "24742e4539f122f0427e33b195c96c93a5369da1f5da95f642825ce3813ff815",
+            "url": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jdk_x64_windows_hotspot_21.0.13.1_2.msi",
+            "page": "https://adoptium.net/temurin/releases/",
+            "license": "GPLv2 + Classpath Exception",
+            "note": "LTS 长期支持版 · 适合需要兼容旧项目的你",
+            "recommended": false
+          }
+        ],
+        "entry": "index.html",
+        "style": "style.css",
+        "featured": true,
+        "order": 10
+      },
+      "package": {
+        "path": "packages/java-studio-1.1.0.zip",
+        "size": 15631,
+        "sha256": "02eb5f3b8e7435c105e376b8408626b2ef09a470b40bb308a7b7b20738f15b67"
+      }
+    },
+    {
+      "id": "python-studio",
+      "manifest": {
+        "schemaVersion": 1,
+        "id": "python-studio",
+        "name": "Python 工坊",
+        "tagline": "获取官方 Python 安装包，下载、校验，再交给 Python 安装向导。",
+        "description": "一个只负责下载 Python 安装包的助手。从 Python Software Foundation 官方地址获取适用于 64 位 Windows 的 Python 3.15 或 3.14 安装程序，实时显示进度并校验 SHA-256；下载完成后由你决定何时打开安装。它不运行代码，也不会替你静默安装。",
+        "category": "code",
+        "version": "1.1.0",
+        "author": "栖木工作台",
+        "icon": "code",
+        "accent": "#2e6a84",
+        "tags": [
+          "Python",
+          "安装包",
+          "官方源",
+          "下载助手"
+        ],
+        "features": [
+          "Python Software Foundation 官方地址",
+          "最新稳定版与成熟稳定版可选",
+          "显示下载进度并支持取消和重试",
+          "SHA-256 完整性校验",
+          "检测本机是否已安装 Python"
+        ],
+        "permissions": [
+          "download:file"
+        ],
+        "requires": [
+          {
+            "runtime": "python",
+            "label": "Python 检测（可选，不影响下载）"
+          }
+        ],
+        "downloads": [
+          {
+            "id": "python-315",
+            "name": "Python 3.15.3",
+            "version": "3.15.3",
+            "publisher": "Python Software Foundation",
+            "fileName": "python-3.15.3-amd64.exe",
+            "size": 35859152,
+            "sha256": "fe13ff24929b14629d05df373260205465162c847e940ecd00afe7a30b182403",
+            "url": "https://www.python.org/ftp/python/3.15.3/python-3.15.3-amd64.exe",
+            "page": "https://www.python.org/downloads/release/python-3153/",
+            "license": "PSF License",
+            "note": "最新稳定版 · 64 位 Windows 安装程序",
+            "recommended": true
+          },
+          {
+            "id": "python-314",
+            "name": "Python 3.14.11",
+            "version": "3.14.11",
+            "publisher": "Python Software Foundation",
+            "fileName": "python-3.14.11-amd64.exe",
+            "size": 33396784,
+            "sha256": "6151191bc5710e215e92edd214056313415330105e563c8028b78054539dabae",
+            "url": "https://www.python.org/ftp/python/3.14.11/python-3.14.11-amd64.exe",
+            "page": "https://www.python.org/downloads/release/python-31411/",
+            "license": "PSF License",
+            "note": "成熟稳定版 · 64 位 Windows 安装程序",
+            "recommended": false
+          }
+        ],
+        "entry": "index.html",
+        "style": "style.css",
+        "featured": true,
+        "order": 20
+      },
+      "package": {
+        "path": "packages/python-studio-1.1.0.zip",
+        "size": 15535,
+        "sha256": "dc909202f823b6de70ab6f8937e23c821bf1fef6b154397c17bc1f26fad6a49a"
+      }
+    },
+    {
+      "id": "chinese-chess",
+      "manifest": {
+        "schemaVersion": 1,
+        "id": "chinese-chess",
+        "name": "中国象棋",
+        "tagline": "执红先行，在楚河汉界间慢慢想一步棋。",
+        "description": "一款可以安静下完一盘的中国象棋。你执红先行，对手可以是三档不同棋力的电脑，也可以约身边的人同屏对弈。\n\n棋盘会标出选中棋子的所有合法落点，自动记录棋谱与吃子，支持悔棋与重新开局。所有规则与电脑思考都在本机完成，不需要联网。",
+        "category": "games",
+        "version": "1.0.0",
+        "author": "栖木",
+        "icon": "chess",
+        "accent": "#8f5b2d",
+        "tags": [
+          "棋类",
+          "人机对弈",
+          "同屏双人"
+        ],
+        "features": [
+          "完整走子规则：马腿、象眼、炮架、将帅照面都会判断",
+          "三档电脑棋力：入门、进阶、棋手",
+          "支持悔棋、新对局与同屏双人",
+          "自动中文记谱与吃子记录",
+          "棋局偏好保存在本机，断网也能对弈"
+        ],
+        "permissions": [],
+        "requires": [],
+        "downloads": [],
+        "entry": "index.html",
+        "style": "style.css",
+        "featured": true,
+        "order": 30
+      },
+      "package": {
+        "path": "packages/chinese-chess-1.0.0.zip",
+        "size": 18823,
+        "sha256": "3aea1b92a75613e753590273db996c2bad177d2b3203f7a2d3b68d955a7d796b"
+      }
+    },
+    {
+      "id": "junqi-flip",
+      "manifest": {
+        "schemaVersion": 1,
+        "id": "junqi-flip",
+        "name": "军棋 · 翻翻棋",
+        "tagline": "翻开暗子，在四行八列的沙盘上推演军衔与取舍。",
+        "description": "一款轻量的军棋翻翻棋：32 枚棋子暗置在 4×8 的棋盘上，每个回合可以选择翻开一枚暗子，或移动一枚已翻开的己方棋子。司令、军长、师长……军衔逐级相克，工兵排雷、炸弹同归于尽、夺取军旗即胜。执红方先手，与三位不同难度的蓝方 AI 对弈，支持悔棋与自动存档，随时可以来一局短促而有余味的推演。",
+        "category": "games",
+        "version": "1.0.0",
+        "author": "栖木工坊",
+        "icon": "flag",
+        "accent": "#3d6b57",
+        "tags": [
+          "军棋",
+          "翻翻棋",
+          "人机对弈",
+          "策略"
+        ],
+        "features": [
+          "4×8 棋盘，每方 16 枚，约五分钟一局",
+          "三档 AI 难度，按公开信息推演，不偷看暗子",
+          "翻开、走位、吃子全程提示，规则随时可查",
+          "自动存档，支持整回合悔棋"
+        ],
+        "permissions": [],
+        "requires": [],
+        "downloads": [],
+        "entry": "index.html",
+        "style": "style.css",
+        "featured": true,
+        "order": 40
+      },
+      "package": {
+        "path": "packages/junqi-flip-1.0.0.zip",
+        "size": 26605,
+        "sha256": "d46d69286b40ddc6d247f9ff9d4d7f888a8d79f7bcb8f138800126fb25c75fff"
+      }
+    }
   ]
 }

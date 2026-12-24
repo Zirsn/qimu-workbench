@@ -1,6 +1,6 @@
 # 栖木技能包格式
 
-一个栖木技能就是一个自带界面与逻辑的小应用。它不需要修改工作台源码，只需要准备一个文件夹，打成 ZIP 后从「技能中心 → 导入技能包」导入即可。
+一个栖木技能就是一个自带界面与逻辑的小应用。它不需要修改工作台源码，只需要准备一个文件夹，打成 ZIP 后从「技能中心 → 导入技能包」导入；也可以把文件夹放进本仓库的 `skills/`，构建后发布到 GitHub 技能库，让所有栖木用户都能在技能中心一键安装。
 
 技能自己**不能直接联网**，也不能直接执行程序。需要提供安装包下载时，在清单中声明 `downloads`，由栖木的下载服务向官方地址请求、校验并保存文件；是否打开安装程序始终由用户点击决定。
 
@@ -61,6 +61,7 @@ my-tool/
 | `downloads` | 否 | 最多 12 项官方安装包声明，需要同时申请 `download:file`，详见下文。 |
 | `entry` | 否 | 默认 `index.html`。 |
 | `style` | 否 | 可选的外置样式相对路径，仅作为入口元信息记录；页面仍需自行用 `<link rel="stylesheet">` 引用样式。 |
+| `order` | 否 | 技能库中的推荐排序，数值越小越靠前，默认 `500`。 |
 
 可用的 `icon`：`coffee`、`code`、`chess`、`flag`、`grid`、`timer`、`package`、`puzzle`、`terminal`、`book`、`pen`、`music`、`leaf`、`notes`、`calc`、`globe`、`sparkles`。
 
@@ -135,10 +136,21 @@ my-tool/
 ### 2.3 安装、更新与限制
 
 - ZIP 最大 **25 MB**，解压后总大小最大 **20 MB**，文件条目最多 **300** 个。
+- 从技能中心安装时，客户端先从 GitHub 下载技能目录与对应 ZIP，再按下面的同一套规则校验清单与大小、摘要；本地导入与远程安装走相同的安全校验。
 - 导入同 `id`、更高 `version` 的包时，会更新程序文件并**保留本地技能数据**。
 - 同版本或更低版本会被拒绝；想重装同版本，请先在详情抽屉中卸载。
 - 每个技能最多保存 **512 KB** 本地数据；卸载该技能会清理这份数据。
-- 技能包不能向「内置技能库」写入内容，`featured` / `order` 仅用于随应用分发的内置技能。
+- 技能包不能向 GitHub 技能库写入内容；`featured` / `order` 由仓库内的清单控制，在技能库构建时写入索引。
+
+### 2.4 发布到 GitHub 技能库
+
+栖木的官方技能库就是本仓库的 [`skills/`](../skills) 目录：
+
+- 每个技能放在 `skills/<id>/`，目录名必须与清单的 `id` 一致；源文件不提交构建产物到目录内部。
+- 执行 `npm run catalog:build`，生成 [`skills/catalog.json`](../skills/catalog.json) 与 `skills/packages/<id>-<version>.zip`。索引包含完整清单、包的相对路径、字节数与 SHA-256。
+- 把技能源文件与生成产物一起提交并推送到 `main`。GitHub Actions 的 `Refresh skill catalog` 工作流会在技能源文件变化时自动重建并校验目录（见 [PUBLISHING.md](PUBLISHING.md)）。
+- 发布新版本时只需提高 `manifest.json` 的 `version` 并重新构建；旧版本 ZIP 会被清理，尚未升级的客户端会看到「可更新」。技能包的下载地址来自索引中的相对路径，因此请保持 `skills/packages/` 与 `skills/catalog.json` 同时提交。
+- 客户端默认从 `https://raw.githubusercontent.com/Zirsn/qimu-workbench/main/skills/catalog.json` 同步，并可回退到 jsDelivr 镜像。请勿手动修改生成的目录或 ZIP。
 
 ## 3. 页面沙箱与可用能力
 
@@ -216,4 +228,4 @@ npm run make:example
 # 得到 examples/qimu-focus-timer.zip，然后在技能中心点击「导入技能包」
 ```
 
-示例「片刻 · 专注计时」演示了这些做法：外置脚本与样式、共享设计系统、`QimuSkill.storage` 持久化、按真实时间恢复的计时、键盘快捷键以及本地今日统计。它是可导入的外部技能示例，首次启动时不在内置技能库中。
+示例「片刻 · 专注计时」演示了这些做法：外置脚本与样式、共享设计系统、`QimuSkill.storage` 持久化、按真实时间恢复的计时、键盘快捷键以及本地今日统计。它是可导入的外部技能示例，首次启动时不在 GitHub 技能库中；想发布自己的技能，把它放进 `skills/<id>/` 后按 2.4 节构建即可。

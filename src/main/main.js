@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, BrowserWindow, protocol, Menu, dialog, shell, screen, session } = require('electron');
+const { app, BrowserWindow, protocol, Menu, dialog, shell, screen, session, net } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const fsp = require('node:fs/promises');
@@ -310,16 +310,30 @@ function createWindow() {
 async function bootstrap() {
   const appRoot = app.getAppPath();
   const rendererRoot = path.join(appRoot, 'src', 'renderer');
-  const skillsRoot = app.isPackaged
-    ? path.join(process.resourcesPath, 'skills')
-    : path.join(appRoot, 'skills');
-
-  skillService = new SkillService({
+  const serviceOptions = {
     userDataDir: app.getPath('userData'),
-    resourcesSkillsDir: skillsRoot,
-    appVersion: app.getVersion()
-  });
+    appVersion: app.getVersion(),
+    catalogFetch: (url, options) => net.fetch(url, options)
+  };
+  // 仅当环境变量显式存在时覆盖镜像列表，传空字符串可完全关闭备用镜像。主进程内部使用。
+  if (process.env.QIMU_SKILL_CATALOG_MIRRORS !== undefined) {
+    serviceOptions.catalogMirrors = process.env.QIMU_SKILL_CATALOG_MIRRORS
+      .split(/[\n,]/)
+      .map((value) => value.trim())
+      .filter(Boolean);
+  }
+  skillService = new SkillService(serviceOptions);
   await skillService.init();
+
+  const broadcastCatalog = async () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    try {
+      const boot = await skillService.getBootstrap();
+      mainWindow.webContents.send('catalog:changed', { skills: boot.skills, catalog: boot.catalog });
+    } catch (error) {
+      console.warn('[catalog] 无法广播技能库状态：', error.message);
+    }
+  };
 
   const downloadDir = process.env.QIMU_DOWNLOAD_DIR?.trim()
     ? path.resolve(process.env.QIMU_DOWNLOAD_DIR.trim())
@@ -339,7 +353,7 @@ async function bootstrap() {
   // Playwright drives the renderer and can replace the network-facing methods
   // on these instances with deterministic fakes. Never exposed in normal runs.
   if (process.env.QIMU_E2E === '1') {
-    globalThis.__qimuE2E = { skillService, downloadService };
+    globalThis.__qimuE2E = { skillService, downloadService, broadcastCatalog };
   }
 
   Menu.setApplicationMenu(null);
@@ -350,6 +364,7 @@ async function bootstrap() {
     shell,
     skillService,
     downloadService,
+    broadcastCatalog,
     getWindow: () => (mainWindow && !mainWindow.isDestroyed() ? mainWindow : null),
     appVersion: app.getVersion()
   });
@@ -370,6 +385,14 @@ async function bootstrap() {
   });
 
   mainWindow = createWindow();
+  mainWindow.webContents.once('did-finish-load', () => {
+    skillService.refreshCatalog()
+      .then(broadcastCatalog)
+      .catch(async (error) => {
+        console.warn('[catalog] 启动时同步技能库失败：', error.message);
+        await broadcastCatalog();
+      });
+  });
   if (process.platform === 'darwin') {
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) mainWindow = createWindow();

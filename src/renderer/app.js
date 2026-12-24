@@ -26,6 +26,7 @@ const ctx = {
     app: null,
     settings: null,
     skills: [],
+    catalog: { status: 'idle', lastSyncedAt: null, error: '', repository: '', totalBytes: 0 },
     activities: [],
     runtimes: { java: {}, python: {} },
     view: 'home',
@@ -39,6 +40,7 @@ let currentDrawerId = null;
 let booting = false;
 let eventsBound = false;
 let runtimeBusy = false;
+let catalogRefreshing = false;
 
 /* ------------------------------- 小工具 ------------------------------- */
 
@@ -68,8 +70,15 @@ function applyBootstrap(data) {
   ctx.state.app = data.app;
   ctx.state.settings = data.settings;
   ctx.state.skills = data.skills || [];
+  if (data.catalog) ctx.state.catalog = data.catalog;
   ctx.state.activities = data.activities || [];
   ctx.state.runtimes = data.runtimes || { java: {}, python: {} };
+}
+
+function applyCatalogSnapshot(payload) {
+  if (!payload || typeof payload !== 'object') return;
+  if (Array.isArray(payload.skills)) ctx.state.skills = payload.skills;
+  if (payload.catalog && typeof payload.catalog === 'object') ctx.state.catalog = payload.catalog;
 }
 
 async function refreshData() {
@@ -283,7 +292,7 @@ async function installSkill(id) {
     if (result?.updated || before.installed) {
       toast(`「${name}」已更新到 v${after?.version || ''}。`, 'success');
     } else {
-      toast(`「${name}」已安装，可以在左侧导航或首页打开。`, 'success');
+      toast(`「${name}」已从技能库安装，可以在左侧导航或首页打开。`, 'success');
     }
   });
 }
@@ -318,7 +327,7 @@ async function uninstallSkill(id) {
       message: '这个技能会从工作台移除，它保存的本地数据与存储内容也会一并删除。',
       detail: skill.source === 'imported'
         ? '导入的技能包不会保留副本，需要重新导入才能再次使用。'
-        : '它是内置技能，之后可以在技能中心随时重新安装；已下载的安装包不会被删除。',
+        : '它会从工作台移除；之后可以在技能中心从 GitHub 技能库重新下载安装。已下载的安装包不会被删除。',
       confirmText: '卸载技能',
       cancelText: '保留技能',
       tone: 'danger'
@@ -360,6 +369,58 @@ async function importSkill() {
   } finally {
     ctx.state.busySkill = null;
     renderAll();
+  }
+}
+
+/* ------------------------------- 技能库同步 ------------------------------- */
+
+function onCatalogChanged(payload) {
+  if (!payload || !Array.isArray(payload.skills) || !payload.catalog) return;
+  applyCatalogSnapshot(payload);
+  if (ctx.state.view.startsWith('skill:')) {
+    renderSidebar(els.sidebar, ctx);
+    refreshDrawer();
+  } else {
+    renderAll();
+  }
+}
+
+async function refreshCatalog({ manual = true } = {}) {
+  if (catalogRefreshing) {
+    if (manual) toast('技能库正在同步，请稍候。', 'info', 1800);
+    return;
+  }
+  if (ctx.state.busySkill) {
+    if (manual) toast('请先等待当前的技能操作完成。', 'info', 1800);
+    return;
+  }
+  catalogRefreshing = true;
+  const previous = ctx.state.catalog || {};
+  ctx.state.catalog = { ...previous, status: 'loading', error: '' };
+  renderAll();
+  try {
+    const result = await api.refreshSkillCatalog();
+    applyCatalogSnapshot(result);
+    if (manual) {
+      const count = ctx.state.skills.filter((skill) => skill.source !== 'imported').length;
+      toast(`技能库已同步，共 ${count} 个可用技能。`, 'success', 2200);
+    }
+  } catch (error) {
+    console.error('[qimu] 刷新技能库失败：', error);
+    try {
+      await refreshData();
+    } catch (refreshError) {
+      console.warn('[qimu] 无法读取技能库状态：', refreshError);
+    }
+    if (manual) toast(friendlyError(error, '技能库同步失败，请检查网络后重试。'), 'error');
+  } finally {
+    catalogRefreshing = false;
+    if (ctx.state.view.startsWith('skill:')) {
+      renderSidebar(els.sidebar, ctx);
+      refreshDrawer();
+    } else {
+      renderAll();
+    }
   }
 }
 
@@ -461,7 +522,7 @@ async function handleSkillRequest(method, params, active) {
   switch (method) {
     case 'ready':
       return {
-        appVersion: ctx.state.app?.version || '1.1.0',
+        appVersion: ctx.state.app?.version || '1.2.0',
         skillId: active.id
       };
     case 'storage.get':
@@ -569,6 +630,9 @@ async function boot() {
     booting = false;
     renderAll();
     document.documentElement.classList.add('is-ready');
+    if (ctx.state.catalog?.status === 'idle') {
+      refreshCatalog({ manual: false }).catch(() => {});
+    }
   } catch (error) {
     booting = false;
     console.error('[qimu] 启动失败：', error);
@@ -612,6 +676,9 @@ async function handleAction(action, target) {
       break;
     case 'import-skill':
       await importSkill();
+      break;
+    case 'refresh-catalog':
+      await refreshCatalog();
       break;
     case 'show-package-guide':
       showPackageGuide();
@@ -679,6 +746,11 @@ function bindEvents() {
 
   if (typeof api.onDownloadsChanged === 'function') {
     api.onDownloadsChanged((payload) => forwardDownloadsEvent(payload));
+  }
+  if (typeof api.onSkillCatalogChanged === 'function') {
+    api.onSkillCatalogChanged((payload) => {
+      try { onCatalogChanged(payload); } catch (error) { console.error('[qimu] 处理技能库更新失败：', error); }
+    });
   }
 
   window.addEventListener('keydown', (event) => {

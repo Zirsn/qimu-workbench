@@ -1,7 +1,7 @@
 {
   "name": "qimu-workbench",
-  "version": "1.1.0",
-  "description": "栖木 · 安静、克制的模块化桌面工作台：按需安装下载、棋牌、计时等技能。",
+  "version": "1.2.0",
+  "description": "栖木 · 安静、克制的模块化桌面工作台：从 GitHub 技能库按需安装下载、棋牌、计时等技能。",
   "main": "src/main/main.js",
   "private": true,
   "author": "Qimu",
@@ -13,6 +13,8 @@
     "test:e2e": "node tests/e2e/run-e2e.mjs",
     "pack": "electron-builder --win --dir",
     "dist": "electron-builder --win nsis",
+    "catalog:build": "node scripts/build-catalog.mjs",
+    "catalog:check": "node scripts/build-catalog.mjs --check",
     "make:icon": "python scripts/make_icon.py",
     "make:example": "node scripts/make-example-skill.mjs"
   },
@@ -35,15 +37,6 @@
     "files": [
       "src/**/*",
       "package.json"
-    ],
-    "extraResources": [
-      {
-        "from": "skills",
-        "to": "skills",
-        "filter": [
-          "**/*"
-        ]
-      }
     ],
     "asar": true,
     "win": {

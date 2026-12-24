@@ -8,10 +8,13 @@ export function skillCard(skill, { busy = false } = {}) {
     actionHtml = `<button type="button" class="btn btn--sm btn--secondary" disabled><span class="spinner spinner--sm"></span>处理中…</button>`;
   } else if (!skill.installed) {
     actionHtml = `<button type="button" class="btn btn--sm btn--primary" data-action="install-skill" data-id="${esc(skill.id)}">${icon('download', 15)}安装</button>`;
-  } else if (enabled) {
-    actionHtml = `<button type="button" class="btn btn--sm btn--secondary" data-action="open-skill" data-id="${esc(skill.id)}">打开${icon('chevron-right', 14)}</button>`;
   } else {
-    actionHtml = `<button type="button" class="btn btn--sm btn--secondary" data-action="enable-skill" data-id="${esc(skill.id)}">启用</button>`;
+    const updateHtml = skill.hasUpdate
+      ? `<button type="button" class="btn btn--sm btn--update" data-action="install-skill" data-id="${esc(skill.id)}">${icon('refresh', 13)}更新</button>`
+      : '';
+    actionHtml = enabled
+      ? `${updateHtml}<button type="button" class="btn btn--sm btn--secondary" data-action="open-skill" data-id="${esc(skill.id)}">打开${icon('chevron-right', 14)}</button>`
+      : `${updateHtml}<button type="button" class="btn btn--sm btn--secondary" data-action="enable-skill" data-id="${esc(skill.id)}">启用</button>`;
   }
 
   return `
@@ -49,7 +52,7 @@ export function skillDrawerHtml(skill, { busy = false, runtimes = {} } = {}) {
   if (busy) {
     primaryAction = `<button type="button" class="btn btn--primary btn--wide" disabled><span class="spinner spinner--sm"></span>正在处理…</button>`;
   } else if (!skill.installed) {
-    primaryAction = `<button type="button" class="btn btn--primary btn--wide" data-action="install-skill" data-id="${esc(skill.id)}" data-autofocus>${icon('download', 17)}${skill.source === 'catalog' ? '安装到工作台' : '安装技能'}</button>`;
+    primaryAction = `<button type="button" class="btn btn--primary btn--wide" data-action="install-skill" data-id="${esc(skill.id)}" data-autofocus>${icon('download', 17)}${isBuiltinSkill(skill) ? '安装到工作台' : '安装技能'}</button>`;
   } else if (enabled) {
     primaryAction = `<button type="button" class="btn btn--primary btn--wide" data-action="open-skill" data-id="${esc(skill.id)}" data-autofocus>${icon('play', 16)}打开模块</button>`;
     secondaryActions = `
@@ -63,7 +66,7 @@ export function skillDrawerHtml(skill, { busy = false, runtimes = {} } = {}) {
   return `
     <div class="drawer-head" style="--accent:${esc(skill.accent)}">
       <div class="drawer-top">
-        <span class="eyebrow">${isBuiltinSkill(skill) ? '内置技能' : '本地导入'} · ${categoryLabel(skill.category)}</span>
+        <span class="eyebrow">${isBuiltinSkill(skill) ? '在线技能库' : '本地导入'} · ${categoryLabel(skill.category)}</span>
         <button type="button" class="icon-btn" data-action="close-drawer" aria-label="关闭详情">${icon('x', 19)}</button>
       </div>
       <div class="drawer-identity">
@@ -80,6 +83,15 @@ export function skillDrawerHtml(skill, { busy = false, runtimes = {} } = {}) {
         ${skill.hasUpdate ? '<span class="tag tag--update">可更新</span>' : ''}
       </div>
     </div>
+    ${skill.hasUpdate && !busy ? `
+    <div class="drawer-update">
+      <span class="drawer-update-icon">${icon('refresh', 17)}</span>
+      <div>
+        <strong>技能库里有新版本</strong>
+        <p>已安装 v${esc(skill.installedVersion || '')}，可更新到 v${esc(skill.version)}。</p>
+      </div>
+      <button type="button" class="btn btn--sm btn--primary" data-action="install-skill" data-id="${esc(skill.id)}">${icon('download', 14)}更新</button>
+    </div>` : ''}
     <div class="drawer-body">
       <section class="drawer-section">
         <h3>关于这个模块</h3>
@@ -138,7 +150,7 @@ export function skillDrawerHtml(skill, { busy = false, runtimes = {} } = {}) {
         <dl class="meta-grid">
           <div><dt>版本</dt><dd>v${esc(skill.version)}</dd></div>
           <div><dt>大小</dt><dd>${formatBytes(skill.size)}</dd></div>
-          <div><dt>来源</dt><dd>${isBuiltinSkill(skill) ? '栖木内置' : '本地技能包'}</dd></div>
+          <div><dt>来源</dt><dd>${isBuiltinSkill(skill) ? 'GitHub 技能库' : '本地技能包'}</dd></div>
           <div><dt>作者</dt><dd>${esc(skill.author)}</dd></div>
           ${skill.installedAt ? `<div><dt>安装于</dt><dd>${formatDateTime(skill.installedAt)}</dd></div>` : ''}
           <div><dt>技能 ID</dt><dd><code>${esc(skill.id)}</code></dd></div>

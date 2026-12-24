@@ -1,0 +1,64 @@
+name: Refresh skill catalog
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'skills/**/manifest.json'
+      - 'skills/**/*.js'
+      - 'skills/**/*.css'
+      - 'skills/**/*.html'
+      - 'skills/**/*.svg'
+      - 'skills/**/*.png'
+      - 'skills/**/*.webp'
+      - 'scripts/build-catalog.mjs'
+      - 'src/main/skill-service.js'
+      - 'src/main/app-error.js'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/skills-catalog.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: skills-catalog
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Use Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install catalog dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Build catalog and packages
+        run: npm run catalog:build
+
+      - name: Verify generated files
+        run: npm run catalog:check
+
+      - name: Commit refreshed catalog
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add skills/catalog.json skills/packages
+          if git diff --cached --quiet; then
+            echo "Skill catalog is already up to date."
+            exit 0
+          fi
+          git commit -m "chore: refresh skill catalog"
+          git push

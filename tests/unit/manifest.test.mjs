@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -56,17 +57,27 @@ function validDownload(overrides = {}) {
 
 test('规范清单：内置技能和示例技能全部可以通过校验', () => {
   const catalog = JSON.parse(fs.readFileSync(path.join(root, 'skills', 'catalog.json'), 'utf8'));
-  assert.deepEqual(catalog.skills, ['java-studio', 'python-studio', 'chinese-chess', 'junqi-flip']);
+  assert.equal(catalog.schemaVersion, 2);
+  assert.equal(catalog.repository, 'https://github.com/Zirsn/qimu-workbench');
+  assert.deepEqual(catalog.skills.map((entry) => entry.id), ['java-studio', 'python-studio', 'chinese-chess', 'junqi-flip']);
 
   const manifests = new Map();
-  for (const id of catalog.skills) {
+  for (const entry of catalog.skills) {
+    const { id } = entry;
     const dir = path.join(root, 'skills', id);
     const raw = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'));
     const manifest = normalizeManifest(raw);
     manifests.set(id, manifest);
     assert.equal(manifest.id, id);
+    assert.deepEqual(entry.manifest, manifest, `${id} 的技能库清单与源目录一致`);
     assert.ok(fs.existsSync(path.join(dir, manifest.entry)), `${id} 入口文件存在`);
     if (manifest.style) assert.ok(fs.existsSync(path.join(dir, manifest.style)), `${id} 样式文件存在`);
+    const packageFile = path.join(root, 'skills', entry.package.path);
+    assert.ok(fs.existsSync(packageFile), `${id} 的安装包已生成`);
+    const buffer = fs.readFileSync(packageFile);
+    assert.equal(buffer.length, entry.package.size);
+    assert.equal(crypto.createHash('sha256').update(buffer).digest('hex'), entry.package.sha256);
+    assert.equal(entry.package.path, `packages/${id}-${manifest.version}.zip`);
   }
 
   for (const id of ['java-studio', 'python-studio']) {

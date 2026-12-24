@@ -297,7 +297,7 @@ export function showPackageGuide() {
         </div>
         <button type="button" class="icon-btn guide-close" data-guide-close aria-label="关闭">${icon('x', 18)}</button>
       </div>
-      <p class="guide-intro">技能自带界面与逻辑，栖木负责安装、隔离运行环境和安全的存储。你不需要修改工作台本身，就可以为它增加新的模块。</p>
+      <p class="guide-intro">技能自带界面与逻辑，栖木负责安装、隔离运行环境和安全的存储。不需要修改工作台本身，就可以增加新的模块；也可以把技能发布到 GitHub 技能目录，分享给所有栖木用户。</p>
       <div class="guide-grid">
         <div class="guide-card">
           <span class="guide-num">01</span>
@@ -311,8 +311,8 @@ export function showPackageGuide() {
         </div>
         <div class="guide-card">
           <span class="guide-num">03</span>
-          <h3>打包导入</h3>
-          <p>把清单和资源压缩为 ZIP（最大 25 MB，解压后最大 20 MB），然后在技能中心点击“导入技能包”。同 ID 的技能需提高版本号才能更新。</p>
+          <h3>打包与分享</h3>
+          <p>把清单和资源压缩为 ZIP（最大 25 MB，解压后最大 20 MB），在技能中心点击“导入技能包”即可本地安装。若想分享，把 ZIP 放进 GitHub 技能目录的 <code>packages</code> 并更新 <code>catalog.json</code>。</p>
         </div>
       </div>
       <div class="guide-code">
@@ -334,7 +334,7 @@ export function showPackageGuide() {
       </div>
       <div class="guide-note">
         ${icon('shield', 17)}
-        <span>技能在隔离的沙箱中显示，不能直接接触工作台界面或任意访问网络。引入 <code>./__qimu/qimu-skill.js</code> 即可使用 <code>QimuSkill</code> 的存储、运行反馈、本机环境检测与 <code>downloads</code> 下载接口。要在技能中提供下载，请在清单申请 <code>download:file</code> 权限并声明 <code>downloads</code>（仅 HTTPS、文件名、字节数与 SHA-256 校验值必填）。栖木负责下载、校验并保存到「下载/Qimu Downloads」，只有你点击后才会打开安装程序。若要检测本机 JDK 或 Python，可声明 <code>requires</code>，不需要执行代码的权限。完整字段与示例见项目文档「技能格式」。</span>
+        <span>技能在隔离的沙箱中显示，不能直接接触工作台界面或任意访问网络。引入 <code>./__qimu/qimu-skill.js</code> 即可使用 <code>QimuSkill</code> 的存储、运行反馈、本机环境检测与 <code>downloads</code> 下载接口。要在技能中提供下载，请在清单申请 <code>download:file</code> 权限并声明 <code>downloads</code>（仅 HTTPS、文件名、字节数与 SHA-256 校验值必填）。栖木负责下载、校验并保存到「下载/Qimu Downloads」，只有你点击后才会打开安装程序。若要检测本机 JDK 或 Python，可声明 <code>requires</code>，不需要执行代码的权限。完整字段与示例见项目文档「技能格式」与「发布技能」。</span>
       </div>
       <div class="guide-actions">
         <button type="button" class="btn btn--primary" data-guide-close>知道了</button>

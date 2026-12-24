@@ -3,9 +3,10 @@
  * 运行：npm run test:e2e
  * 验收已打包程序：设置 QIMU_E2E_EXECUTABLE 指向可执行文件（例如 dist\win-unpacked\Qimu.exe）。
  *
- * 网络说明：端到端界面验收默认替换主进程中 DownloadService 的传输方法，用确定性的状态机
- * 驱动下载、取消、重试、校验与完成，避免测试依赖外网速度或真的拉起系统安装程序。
- * 真正的 HTTPS 下载、校验与权限检查由单元测试和独立实测覆盖。
+ * 网络说明：端到端界面验收会启动一个本机回环地址上的技能库服务，真实走完
+ * GitHub 风格索引拉取、ZIP 按需下载、SHA-256 校验、安装与升级；不使用外网。
+ * 软件下载页面的传输方法用确定性的状态机替换，避免测试依赖外网速度或真的拉起系统安装程序。
+ * 真正的 HTTPS 下载、镜像回退与公网校验由单元测试和独立实测覆盖。
  * 所有测试数据都在系统临时目录中创建，不会读写真实栖木数据或系统下载文件夹。
  */
 import { _electron as electron } from 'playwright-core';
@@ -14,6 +15,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildCatalog, startCatalogServer } from '../helpers/catalog-fixture.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const electronPath = (await import('electron')).default;
@@ -28,11 +30,16 @@ const consoleIssues = [];
 const steps = [];
 let app = null;
 let page = null;
+let allowOfflineConsoleError = false;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 fs.mkdirSync(shotsDir, { recursive: true });
 fs.rmSync(path.join(shotsDir, 'failure.png'), { force: true });
 if (!fs.existsSync(exampleZip)) throw new Error(`缺少示例技能包：${exampleZip}，请先执行 npm run make:example`);
+
+// 本地目录与安装包均由真实技能源目录构建；后续会原地发布新版本以验证更新链路。
+const initialFixture = await buildCatalog();
+const catalogServer = await startCatalogServer({ catalog: initialFixture.catalog, packages: initialFixture.packages });
 
 function section(label) {
   steps.push(label);
@@ -42,7 +49,9 @@ function section(label) {
 function attachPage(nextPage) {
   nextPage.on('console', (message) => {
     if (message.type() === 'error' || message.type() === 'warning') {
-      consoleIssues.push(`[${message.type()}] ${message.text()}`);
+      const text = message.text();
+      if (allowOfflineConsoleError && /刷新技能库失败|net::ERR_CONNECTION_REFUSED|503/.test(text)) return;
+      consoleIssues.push(`[${message.type()}] ${text}`);
     }
   });
   nextPage.on('pageerror', (error) => consoleIssues.push(`[pageerror] ${error.message}`));
@@ -57,7 +66,9 @@ async function launch() {
       ...process.env,
       QIMU_USER_DATA: userData,
       QIMU_DOWNLOAD_DIR: downloadDir,
-      QIMU_E2E: '1'
+      QIMU_E2E: '1',
+      QIMU_SKILL_CATALOG_URL: catalogServer.catalogUrl,
+      QIMU_SKILL_CATALOG_MIRRORS: ''
     },
     timeout: 30000
   });
@@ -77,6 +88,17 @@ async function shot(name, { settle = 350 } = {}) {
 
 async function waitToastsClear() {
   await page.waitForFunction(() => document.querySelectorAll('#toast-root .toast').length === 0, null, { timeout: 10000 });
+}
+
+async function waitForCatalogReady(expectedCount = 4) {
+  await page.waitForFunction(async (count) => {
+    try {
+      const state = await window.qimu.bootstrap();
+      return state.catalog?.status === 'ready' && state.skills.length === count;
+    } catch {
+      return false;
+    }
+  }, expectedCount, { timeout: 15000, polling: 120 });
 }
 
 async function currentFrame() {
@@ -265,15 +287,20 @@ async function installDownloadMock(skillId) {
 try {
   await launch();
 
-  /* ------------------------------ 1. 首页与技能中心 ------------------------------ */
-  section('01 首页与四个内置技能');
+  /* ------------------------------ 1. 首页与在线技能库 ------------------------------ */
+  section('01 首次启动：首页与 GitHub 风格技能库同步');
   await page.waitForSelector('.hero-title');
+  await waitForCatalogReady(4);
   const initial = await page.evaluate(() => window.qimu.bootstrap());
-  assert.equal(initial.app.version, '1.1.0');
+  assert.equal(initial.app.version, '1.2.0');
   assert.equal(initial.skills.length, 4);
   assert.ok(initial.skills.every((skill) => skill.installed === false && skill.enabled === false));
-  assert.deepEqual(initial.skills.map((skill) => skill.id).sort(), ['chinese-chess', 'java-studio', 'junqi-flip', 'python-studio']);
-  assert.ok(initial.skills.every((skill) => skill.author.startsWith('栖木')), '四个内置技能应来自栖木技能库');
+  assert.deepEqual(initial.skills.map((skill) => skill.id), ['java-studio', 'python-studio', 'chinese-chess', 'junqi-flip']);
+  assert.ok(initial.skills.every((skill) => skill.source === null), '首次启动时目录里的技能都尚未安装');
+  assert.equal(initial.catalog.status, 'ready');
+  assert.equal(initial.catalog.totalBytes, [...initialFixture.packages.values()].reduce((sum, buffer) => sum + buffer.length, 0));
+  assert.ok(catalogServer.state.catalogHits >= 1, '启动时应从技能库拉取一次目录');
+  assert.equal(catalogServer.state.packageHits, 0, '只有点击安装时才下载对应技能包');
   const javaSkill = initial.skills.find((skill) => skill.id === 'java-studio');
   const pythonSkill = initial.skills.find((skill) => skill.id === 'python-studio');
   assert.deepEqual(javaSkill.permissions, ['download:file']);
@@ -283,21 +310,60 @@ try {
   assert.equal(typeof initial.runtimes, 'object');
   const sidebarText = await page.locator('#sidebar').innerText();
   assert.doesNotMatch(sidebarText, /本地优先/, '已按要求移除侧栏的“本地优先”小卡片');
-  assert.match(await page.locator('#view-root').innerText(), /4\s*个官方安装包/);
+  const homeText = await page.locator('#view-root').innerText();
+  assert.match(homeText, /4\s*个官方安装包/);
+  assert.match(homeText, /4\s*个在线技能/);
+  assert.match(homeText, /GitHub 技能库/);
   await shot('01-home.png', { settle: 700 });
 
   await openCenter();
   assert.equal(await page.locator('#catalog-grid .skill-card').count(), 4);
+  const syncText = await page.locator('.catalog-sync').innerText();
+  assert.match(syncText, /GitHub 技能库已同步/);
+  assert.match(syncText, /共 4 个可用技能/);
+  assert.match(syncText, /首次同步|上次同步/);
   assert.match(await page.locator('#catalog-grid').innerText(), /只负责下载|获取官方/);
+  assert.match(await page.locator('#catalog-grid').innerText(), /Java 工坊[\s\S]*Python 工坊[\s\S]*中国象棋[\s\S]*军棋/);
   await shot('02-catalog.png', { settle: 500 });
 
-  section('02 一键安装四个内置技能并导入外部 ZIP 技能包');
+  section('02 从技能库按需安装：真实下载 ZIP、校验并安装，再导入外部技能包');
   for (const id of ['java-studio', 'python-studio', 'chinese-chess', 'junqi-flip']) {
     await page.locator(`#catalog-grid [data-action="install-skill"][data-id="${id}"]`).click();
     await page.waitForSelector(`.sidebar-modules [data-view="skill:${id}"]`, { timeout: 10000 });
     console.log(`  · 已安装 ${id}`);
   }
   assert.equal(await page.locator('.sidebar-modules [data-view^="skill:"]').count(), 4);
+  assert.equal(catalogServer.state.packageHits, 4, '四个技能包应按需从技能库下载');
+  for (const id of ['java-studio', 'python-studio', 'chinese-chess', 'junqi-flip']) {
+    assert.ok(catalogServer.state.requests.some((request) => request.endsWith(`-${id === 'java-studio' || id === 'python-studio' ? '1.1.0' : '1.0.0'}.zip`)), `${id} 包被请求`);
+  }
+  const registryAfterInstall = JSON.parse(fs.readFileSync(path.join(userData, 'registry.json'), 'utf8'));
+  for (const id of ['java-studio', 'python-studio', 'chinese-chess', 'junqi-flip']) {
+    assert.equal(registryAfterInstall.installed[id].source, 'remote');
+    assert.equal(registryAfterInstall.installed[id].enabled, true);
+  }
+
+  // 两个棋类技能同样来自技能库，安装后应能实际开局、落子与悔棋。
+  await waitToastsClear();
+  console.log('  · 验证技能库安装的中国象棋');
+  const chess = await openSkill('chinese-chess', '#xq-board');
+  assert.equal(await chess.locator('.xq-piece').count(), 32);
+  await chess.locator('.xq-piece--red[data-x="0"][data-y="6"]').click();
+  await chess.locator('.xq-hit.is-hint[data-x="0"][data-y="5"]').click();
+  await chess.waitForFunction(() => document.querySelector('#move-count')?.textContent.trim() === '2 步', null, { timeout: 15000 });
+  await shot('02-chinese-chess.png', { settle: 400 });
+  await chess.locator('#undo-btn').click();
+  await chess.waitForFunction(() => document.querySelector('#move-count')?.textContent.trim() === '0 步', null, { timeout: 5000 });
+
+  console.log('  · 验证技能库安装的军棋');
+  const junqi = await openSkill('junqi-flip', '#jq-board .jq-cell');
+  assert.equal(await junqi.locator('.jq-cell').count(), 32);
+  await junqi.locator('.jq-cell[data-revealed="0"]').first().click();
+  await junqi.waitForFunction(() => document.querySelectorAll('.jq-cell[data-revealed="1"]').length >= 2 && /2 手/.test(document.querySelector('#move-pill')?.textContent || ''), null, { timeout: 15000 });
+  await shot('02-junqi-flip.png', { settle: 450 });
+  await junqi.locator('#undo-btn').click();
+  await junqi.waitForFunction(() => document.querySelectorAll('.jq-cell[data-revealed="1"]').length === 0, null, { timeout: 5000 });
+  await openCenter();
 
   await app.evaluate(({ dialog }, filePath) => {
     dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [filePath] });
@@ -312,11 +378,12 @@ try {
   await waitToastsClear();
   await shot('03-catalog-installed.png', { settle: 400 });
 
-  section('03 技能详情抽屉：说明改为下载助手，权限与本地环境提示正确');
+  section('03 技能详情抽屉：远程模块来源、下载助手定位与本地环境提示');
   await page.locator('#catalog-grid [data-action="skill-detail"][data-id="java-studio"]').click();
   await page.waitForSelector('#drawer-root .drawer');
   await page.waitForTimeout(400);
   const drawerText = await page.locator('#drawer-root .drawer').innerText();
+  assert.match(drawerText, /在线技能库/);
   assert.match(drawerText, /Java 工坊/);
   assert.match(drawerText, /只负责下载 Java 安装包/);
   assert.match(drawerText, /Eclipse Adoptium/);
@@ -558,34 +625,108 @@ try {
   assert.equal(await page.locator('.sidebar-modules [data-view^="skill:"]').count(), 4);
   console.log('  · 停用 / 启用 / 取消卸载 / 确认卸载全部通过');
 
-  /* ------------------------------ 7. 重启持久化与真实服务 ────────────────────────────── */
-  section('09 关闭并重启：安装状态、偏好设置保留，真实下载服务恢复就绪');
+  /* ------------------------------ 7. 在线技能库更新 ------------------------------ */
+  section('09 技能库发布新版本：刷新目录、发现更新、覆盖升级并保留技能数据');
+  const chessBeforeUpdate = await openSkill('chinese-chess', '#xq-board');
+  await chessBeforeUpdate.evaluate(() => localStorage.setItem('qimu-e2e-update-marker', 'kept'));
+  await openCenter();
+  await waitToastsClear();
+  const updatedFixture = await buildCatalog({
+    overrides: { 'chinese-chess': { version: '1.0.1', tagline: '旧友新局，升级之后棋谱与偏好仍在。' } }
+  });
+  catalogServer.state.catalog = updatedFixture.catalog;
+  catalogServer.state.packages = updatedFixture.packages;
+  await page.locator('.catalog-sync [data-action="refresh-catalog"]').click();
+  await page.waitForSelector('#catalog-grid .btn--update[data-id="chinese-chess"]', { timeout: 8000 });
+  const updateCard = page.locator('#catalog-grid .skill-card:has(.btn--update[data-id="chinese-chess"])');
+  assert.match(await updateCard.innerText(), /v1\.0\.1/);
+  assert.match(await updateCard.innerText(), /可更新/);
+  assert.match(await page.locator('.catalog-sync').innerText(), /GitHub 技能库已同步/);
+  await waitToastsClear();
+  await shot('17-catalog-update.png', { settle: 300 });
+  await page.locator('#catalog-grid .btn--update[data-id="chinese-chess"]').click();
+  await page.waitForFunction(() => /「中国象棋」已更新到 v1\.0\.1/.test(document.querySelector('#toast-root')?.innerText || ''), null, { timeout: 10000 });
+  await page.waitForSelector('#catalog-grid button[data-action="open-skill"][data-id="chinese-chess"]', { timeout: 5000 });
+  assert.equal(await page.locator('#catalog-grid .btn--update[data-id="chinese-chess"]').count(), 0);
+  assert.match(await page.locator('#catalog-grid .skill-card:has([data-id="chinese-chess"])').innerText(), /v1\.0\.1/);
+  const chessAfterUpdate = await openSkill('chinese-chess', '#xq-board');
+  assert.equal(await chessAfterUpdate.evaluate(() => localStorage.getItem('qimu-e2e-update-marker')), 'kept', '升级不能清掉技能的本地数据');
+  const stateAfterUpdate = await page.evaluate(() => window.qimu.bootstrap());
+  assert.equal(stateAfterUpdate.skills.find((skill) => skill.id === 'chinese-chess').source, 'remote');
+  assert.equal(stateAfterUpdate.activities.some((entry) => entry.type === 'update' && entry.skillId === 'chinese-chess'), true);
+  console.log('  · 技能库手动同步 → 更新徽标 → 覆盖升级 v1.0.1 → localStorage 保留');
+
+  /* ------------------------------ 8. 重启持久化、离线缓存回退与真实服务 ------------------------------ */
+  section('10 断网并重启：使用上次同步的目录与缓存，安装模块照常打开；恢复网络后重新同步');
   await openCenter();
   await page.waitForTimeout(650);
+  await waitToastsClear();
+  catalogServer.state.failCatalog = true;
+  catalogServer.state.failPackages = true;
+  allowOfflineConsoleError = true;
   await app.close();
   app = null;
   page = null;
   await sleep(700);
   await launch();
   await page.waitForSelector('.sidebar-modules [data-view="skill:java-studio"]', { timeout: 12000 });
+  // 有缓存时启动先使用本机目录，不阻塞在网络请求上。
+  await page.waitForSelector('.catalog-sync.is-ready', { timeout: 15000 });
   await page.waitForSelector('#catalog-grid .skill-card', { timeout: 8000 });
   assert.equal(await page.locator('.sidebar-modules [data-view^="skill:"]').count(), 4);
   assert.equal(await page.locator('.sidebar-modules [data-view="skill:junqi-flip"]').count(), 0);
   for (const id of ['java-studio', 'python-studio', 'chinese-chess', 'qimu-focus-timer']) {
     assert.equal(await page.locator(`.sidebar-modules [data-view="skill:${id}"]`).count(), 1, `重启后 ${id} 应仍已安装`);
   }
-  assert.match(await page.locator('#view-root').innerText(), /技能中心/);
-  assert.match(await page.locator('#view-root').innerText(), /已安装\s*4/);
-  assert.match(await page.locator('#sidebar').innerText(), /v1\.1\.0/);
+  const offlineView = await page.locator('#view-root').innerText();
+  assert.match(offlineView, /技能中心/);
+  assert.match(offlineView, /已安装\s*4/);
+  const cachedSync = await page.locator('.catalog-sync').innerText();
+  assert.match(cachedSync, /GitHub 技能库已同步/);
+  assert.equal(await page.locator('#catalog-grid .skill-card').count(), 5, '离线时仍保留 4 个缓存技能和本地导入的计时器');
+  assert.match(await page.locator('#sidebar').innerText(), /v1\.2\.0/);
   assert.doesNotMatch(await page.locator('#sidebar').innerText(), /本地优先/);
-  await shot('17-relaunch.png', { settle: 500 });
+
+  const offlineChess = await openSkill('chinese-chess', '#xq-board');
+  assert.equal(await offlineChess.evaluate(() => localStorage.getItem('qimu-e2e-update-marker')), 'kept', '重启与离线都不影响升级后的技能数据');
+  await openCenter();
+  await page.locator('.catalog-sync [data-action="refresh-catalog"]').click();
+  await page.waitForSelector('.catalog-sync.is-warn', { timeout: 15000 });
+  // 等主进程的同步请求彻底结束后再恢复网络，避免重试加入尚未结束的旧请求。
+  await page.waitForFunction(async () => (await window.qimu.bootstrap()).catalog?.status === 'error', null, { timeout: 15000 });
+  await page.waitForTimeout(200);
+  const offlineSync = await page.locator('.catalog-sync').innerText();
+  assert.match(offlineSync, /技能库暂时离线，正在使用上次同步的目录/);
+  assert.match(offlineSync, /已缓存 4 个技能/);
+  assert.equal(await page.locator('#catalog-grid .skill-card').count(), 5, '同步失败后仍保留缓存目录');
+  await page.waitForSelector('#toast-root .toast', { timeout: 5000 });
+  await waitToastsClear();
+  await shot('18-offline-fallback.png', { settle: 500 });
+  catalogServer.state.failCatalog = false;
+  catalogServer.state.failPackages = false;
+  await page.locator('.catalog-sync [data-action="refresh-catalog"]').click();
+  await page.waitForFunction(async () => {
+    const state = await window.qimu.bootstrap();
+    const chess = state.skills.find((skill) => skill.id === 'chinese-chess');
+    return state.catalog?.status === 'ready' && chess?.installedVersion === '1.0.1' && state.skills.length === 5;
+  }, null, { timeout: 12000 });
+  await page.waitForSelector('.catalog-sync.is-ready', { timeout: 6000 });
+  assert.match(await page.locator('.catalog-sync').innerText(), /GitHub 技能库已同步/);
+  assert.equal(await page.locator('#catalog-grid .skill-card').count(), 5);
+  allowOfflineConsoleError = false;
+  await waitToastsClear();
+  await shot('19-relaunch.png', { settle: 400 });
 
   const afterRestart = await page.evaluate(() => window.qimu.bootstrap());
   assert.equal(afterRestart.settings.confirmUninstall, true);
   assert.equal(afterRestart.activities.some((entry) => entry.type === 'uninstall' && entry.skillId === 'junqi-flip'), true);
   assert.equal(afterRestart.activities.some((entry) => entry.type === 'import' && entry.skillId === 'qimu-focus-timer'), true);
+  assert.equal(afterRestart.activities.some((entry) => entry.type === 'update' && entry.skillId === 'chinese-chess'), true);
+  assert.equal(afterRestart.skills.find((skill) => skill.id === 'chinese-chess').installedVersion, '1.0.1');
+  assert.equal(afterRestart.skills.find((skill) => skill.id === 'chinese-chess').hasUpdate, false);
   assert.equal(fs.existsSync(path.join(userData, 'registry.json')), true);
   assert.equal(fs.existsSync(path.join(userData, 'settings.json')), true);
+  assert.equal(fs.existsSync(path.join(userData, 'catalog-cache.json')), true);
 
   // 重启后测试替身随进程消失；真实 DownloadService 应返回数据目录与两项待下载任务。
   const realList = await page.evaluate(() => window.qimu.listDownloads('python-studio'));
@@ -596,7 +737,7 @@ try {
   assert.equal(await py.locator('#download-panel').getAttribute('data-state'), 'idle');
   assert.equal(await py.locator('#primary-label').innerText(), '下载安装包');
   assert.match(await py.locator('#selected-meta').innerText(), /python-3\.15\.3-amd64\.exe/);
-  console.log('  · 重启后保留 4 个已启用技能、偏好与记录；真实下载服务返回就绪状态');
+  console.log('  · 重启后保留 4 个已启用技能、偏好与记录；离线缓存可用；真实下载服务返回就绪状态');
 
   assert.deepEqual(consoleIssues, [], '运行过程中不应出现未预期的控制台警告或错误');
   console.log(`\n✅ 端到端验收通过：${steps.length} 个阶段，${steps.slice().join(' / ')}`);
@@ -618,6 +759,7 @@ try {
   process.exitCode = 1;
 } finally {
   await app?.close().catch(() => {});
+  await catalogServer.close().catch(() => {});
   if (!process.exitCode) {
     await sleep(350);
     fs.rmSync(userData, { recursive: true, force: true, maxRetries: 5, retryDelay: 150 });

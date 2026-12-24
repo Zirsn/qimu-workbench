@@ -5,6 +5,8 @@ const fsp = fs.promises;
 const path = require('node:path');
 const crypto = require('node:crypto');
 const AdmZip = require('adm-zip');
+const { AppError } = require('./app-error');
+const { SkillCatalogService, DEFAULT_CATALOG_URL, DEFAULT_CATALOG_MIRRORS } = require('./skill-catalog');
 
 const CATEGORIES = new Set(['code', 'games', 'tools']);
 const ALLOWED_PERMISSIONS = new Set(['download:file']);
@@ -32,13 +34,6 @@ const DEFAULT_SETTINGS = Object.freeze({
   confirmUninstall: true,
   lastView: 'home'
 });
-
-class AppError extends Error {
-  constructor(code, message) {
-    super(message);
-    this.code = code;
-  }
-}
 
 function compareVersions(a, b) {
   const parse = (v) => String(v).split('-')[0].split('.').map((n) => Number(n));
@@ -289,21 +284,35 @@ function encodeEntryUrl(id, relative, stamp) {
 }
 
 class SkillService {
-  constructor({ userDataDir, resourcesSkillsDir, appVersion }) {
+  constructor({
+    userDataDir,
+    appVersion,
+    catalogUrl,
+    catalogMirrors = DEFAULT_CATALOG_MIRRORS,
+    catalogFetch,
+    catalogTimeoutMs
+  }) {
     this.userDataDir = userDataDir;
-    this.resourcesSkillsDir = resourcesSkillsDir;
     this.appVersion = appVersion;
     this.skillsDir = path.join(userDataDir, 'skills');
     this.dataDir = path.join(userDataDir, 'skill-data');
     this.tempDir = path.join(userDataDir, 'tmp');
+    this.catalogCacheFile = path.join(userDataDir, 'catalog-cache.json');
     this.registryFile = path.join(userDataDir, 'registry.json');
     this.settingsFile = path.join(userDataDir, 'settings.json');
     this.activityFile = path.join(userDataDir, 'activity.json');
     this.registry = { installed: {} };
     this.settings = cloneValue(DEFAULT_SETTINGS);
     this.activities = [];
-    this.catalogManifests = new Map();
-    this.catalogSizes = new Map();
+    this.catalogEntries = new Map();
+    this.catalog = new SkillCatalogService({
+      cacheFile: this.catalogCacheFile,
+      catalogUrl: catalogUrl || process.env.QIMU_SKILL_CATALOG_URL || DEFAULT_CATALOG_URL,
+      mirrors: Array.isArray(catalogMirrors) ? catalogMirrors : DEFAULT_CATALOG_MIRRORS,
+      fetchImpl: catalogFetch,
+      timeoutMs: catalogTimeoutMs,
+      normalizeManifest
+    });
     this._dataCache = new Map();
     this._lock = Promise.resolve();
   }
@@ -321,7 +330,8 @@ class SkillService {
     const storedActivities = await readJson(this.activityFile, []);
     this.activities = Array.isArray(storedActivities) ? storedActivities.slice(0, 40) : [];
 
-    await this._loadCatalog();
+    await this.catalog.loadCache();
+    this._applyCatalog();
 
     let registryChanged = false;
     for (const id of Object.keys(this.registry.installed)) {
@@ -329,67 +339,15 @@ class SkillService {
       if (!ID_RE.test(id) || !(await exists(path.join(dir, 'manifest.json')))) {
         delete this.registry.installed[id];
         registryChanged = true;
+      } else if (this.registry.installed[id].source === 'catalog') {
+        // Installed packages from older versions stay usable; their source is
+        // now the online library instead of an installer resource.
+        this.registry.installed[id].source = 'remote';
+        registryChanged = true;
       }
     }
     if (registryChanged) await writeJson(this.registryFile, this.registry);
-    await this._upgradeInstalledBuiltins();
     await writeJson(this.settingsFile, this.settings);
-  }
-
-  /**
-   * Built-in manifests can gain new fields or drop old permissions between app
-   * versions. Installed catalog skills are refreshed in place so an upgrade never
-   * leaves an enabled old module unreadable. User-installed packages are untouched.
-   */
-  async _upgradeInstalledBuiltins() {
-    for (const id of Object.keys(this.registry.installed)) {
-      const entry = this.registry.installed[id];
-      const catalog = this.catalogManifests.get(id);
-      if (!entry || entry.source !== 'catalog' || !catalog) continue;
-      const raw = await readJson(path.join(this.skillsDir, id, 'manifest.json'), null);
-      let installedManifest = null;
-      if (raw) {
-        try { installedManifest = normalizeManifest(raw); } catch { /* incompatible older format */ }
-      }
-      if (installedManifest && compareVersions(catalog.version, installedManifest.version) <= 0) continue;
-
-      const sourceDir = path.join(this.resourcesSkillsDir, id);
-      const targetDir = path.join(this.skillsDir, id);
-      const nonce = crypto.randomBytes(4).toString('hex');
-      const stageDir = path.join(this.skillsDir, `.stage-upgrade-${id}-${nonce}`);
-      const backupDir = path.join(this.skillsDir, `.backup-upgrade-${id}-${nonce}`);
-      let movedOld = false;
-      try {
-        await fsp.cp(sourceDir, stageDir, { recursive: true, errorOnExist: false });
-        if (await exists(targetDir)) {
-          await fsp.rename(targetDir, backupDir);
-          movedOld = true;
-        }
-        await fsp.rename(stageDir, targetDir);
-      } catch (error) {
-        if (movedOld && !(await exists(targetDir)) && (await exists(backupDir))) {
-          await fsp.rename(backupDir, targetDir).catch(() => {});
-        }
-        await fsp.rm(stageDir, { recursive: true, force: true }).catch(() => {});
-        console.warn(`[skills] 内置技能 ${id} 自动更新失败：`, error.message);
-        continue;
-      }
-      if (movedOld) await fsp.rm(backupDir, { recursive: true, force: true }).catch(() => {});
-      this.registry.installed[id] = {
-        ...entry,
-        version: catalog.version,
-        enabled: entry.enabled !== false,
-        updatedAt: new Date().toISOString(),
-        stamp: `${Date.now().toString(36)}-${nonce}`
-      };
-      await writeJson(this.registryFile, this.registry);
-      await this._recordActivity({
-        type: 'update',
-        skillId: id,
-        skillName: catalog.name,
-        text: `已自动更新至 v${catalog.version}`
-      });
-    }
   }
 
   _normalizeSettings(raw) {
@@ -406,32 +364,8 @@ class SkillService {
     };
   }
 
-  async _loadCatalog() {
-    const index = await readJson(path.join(this.resourcesSkillsDir, 'catalog.json'), { skills: [] });
-    const ids = Array.isArray(index.skills) ? index.skills : [];
-    for (const id of ids) {
-      if (!ID_RE.test(id)) continue;
-      const dir = path.join(this.resourcesSkillsDir, id);
-      const raw = await readJson(path.join(dir, 'manifest.json'), null);
-      if (!raw) continue;
-      try {
-        const manifest = normalizeManifest(raw);
-        if (manifest.id !== id) {
-          throw new AppError('INVALID_SKILL', `目录名与技能 ID 不一致：${id}`);
-        }
-        const entry = resolveInside(dir, manifest.entry);
-        if (!(await exists(entry))) {
-          throw new AppError('INVALID_SKILL', `找不到技能入口文件：${manifest.entry}`);
-        }
-        if (manifest.style && !(await exists(resolveInside(dir, manifest.style)))) {
-          throw new AppError('INVALID_SKILL', `找不到技能样式文件：${manifest.style}`);
-        }
-        this.catalogManifests.set(id, manifest);
-        this.catalogSizes.set(id, await dirSize(dir));
-      } catch (error) {
-        console.error(`[skills] 跳过无效的内置技能 ${id}:`, error.message);
-      }
-    }
+  _applyCatalog() {
+    this.catalogEntries = new Map(this.catalog.getSkills().map((entry) => [entry.id, entry]));
   }
 
   _exclusive(task) {
@@ -482,18 +416,19 @@ class SkillService {
   }
 
   async listSkills() {
-    const catalogIds = [...this.catalogManifests.keys()].sort((a, b) => {
-      const oa = this.catalogManifests.get(a).order;
-      const ob = this.catalogManifests.get(b).order;
-      return oa - ob || a.localeCompare(b);
+    const catalogEntries = [...this.catalogEntries.values()].sort((a, b) => {
+      const oa = a.manifest.order;
+      const ob = b.manifest.order;
+      return oa - ob || a.id.localeCompare(b.id);
     });
     const result = [];
     const seen = new Set();
-    for (const id of catalogIds) {
-      const manifest = this.catalogManifests.get(id);
+    for (const entry of catalogEntries) {
+      const { manifest } = entry;
+      const { id } = manifest;
       const installedEntry = this.registry.installed[id];
       const installedManifest = installedEntry ? await this._readInstalledManifest(id) : null;
-      result.push(this._publicSkill(manifest, this.catalogSizes.get(id) || 0, installedEntry, installedManifest));
+      result.push(this._publicSkill(manifest, entry.package.size, installedEntry, installedManifest));
       seen.add(id);
     }
     for (const id of Object.keys(this.registry.installed).sort()) {
@@ -510,10 +445,22 @@ class SkillService {
   async getBootstrap() {
     return {
       skills: await this.listSkills(),
+      catalog: this.catalog.getState(),
       settings: cloneValue(this.settings),
       activities: cloneValue(this.activities.slice(0, 16)),
       dataDir: this.userDataDir
     };
+  }
+
+  async refreshCatalog() {
+    try {
+      await this.catalog.refresh();
+      this._applyCatalog();
+      return this.getBootstrap();
+    } catch (error) {
+      // Keep the last cached index usable when the network is unavailable.
+      throw error;
+    }
   }
 
   getSkillDirForProtocol(id) {
@@ -524,59 +471,78 @@ class SkillService {
   }
 
   async installFromCatalog(id) {
-    return this._exclusive(async () => {
-      const manifest = this.catalogManifests.get(id);
-      if (!manifest) throw new AppError('SKILL_NOT_FOUND', '没有找到这个技能。');
-      const sourceDir = path.join(this.resourcesSkillsDir, id);
+    const entry = ID_RE.test(String(id || '')) ? this.catalogEntries.get(id) : null;
+    if (!entry) throw new AppError('SKILL_NOT_FOUND', '没有找到这个技能，请先刷新 GitHub 技能库。');
+    const { manifest } = entry;
+    const precheck = async () => {
       const existing = this.registry.installed[id];
-      const existingManifest = existing ? await this._readInstalledManifest(id) : null;
-      if (existing && existingManifest) {
-        const cmp = compareVersions(manifest.version, existingManifest.version);
+      const installedManifest = existing ? await this._readInstalledManifest(id) : null;
+      if (existing && installedManifest) {
+        const cmp = compareVersions(manifest.version, installedManifest.version);
         if (cmp === 0) throw new AppError('SKILL_INSTALLED', '这个技能已经安装，可以在“已安装”中启用或打开它。');
         if (cmp < 0) throw new AppError('SKILL_NEWER_INSTALLED', '已安装的版本比技能库中的版本更新。');
-      } else if (existing) {
-        // Broken leftover directory without a usable manifest: replace it below.
       }
+    };
+    await precheck();
 
-      const nonce = crypto.randomBytes(4).toString('hex');
-      const stageDir = path.join(this.skillsDir, `.stage-${id}-${nonce}`);
-      const targetDir = path.join(this.skillsDir, id);
-      const backupDir = path.join(this.skillsDir, `.backup-${id}-${nonce}`);
-      await fsp.cp(sourceDir, stageDir, { recursive: true, errorOnExist: false });
-      let movedOld = false;
-      try {
-        if (await exists(targetDir)) {
-          await fsp.rename(targetDir, backupDir);
-          movedOld = true;
-        }
-        await fsp.rename(stageDir, targetDir);
-      } catch (error) {
-        if (movedOld && !(await exists(targetDir)) && (await exists(backupDir))) {
-          await fsp.rename(backupDir, targetDir).catch(() => {});
-        }
-        await fsp.rm(stageDir, { recursive: true, force: true }).catch(() => {});
-        throw error;
-      }
-      if (movedOld) await fsp.rm(backupDir, { recursive: true, force: true }).catch(() => {});
+    let downloaded;
+    try {
+      downloaded = await this.catalog.downloadPackage(entry);
+    } catch (error) {
+      if (error instanceof AppError) throw error;
+      throw new AppError('PACKAGE_DOWNLOAD_FAILED', '安装包下载或校验失败，请检查网络后重试。');
+    }
 
-      const now = new Date().toISOString();
-      this.registry.installed[id] = {
-        version: manifest.version,
-        enabled: existing ? existing.enabled !== false : true,
-        installedAt: existing?.installedAt || now,
-        updatedAt: now,
-        source: 'catalog',
-        stamp: `${Date.now().toString(36)}-${nonce}`
-      };
-      await writeJson(this.registryFile, this.registry);
-      await this._recordActivity({
-        type: existingManifest ? 'update' : 'install',
-        skillId: id,
-        skillName: manifest.name,
-        text: existingManifest ? `更新至 v${manifest.version}` : '安装到工作台'
+    const tempRoot = path.join(this.tempDir, `catalog-${crypto.randomBytes(6).toString('hex')}`);
+    try {
+      await fsp.mkdir(tempRoot, { recursive: true });
+      const extracted = await this._extractZipBuffer(downloaded.buffer, tempRoot, { expectedManifest: manifest });
+      return await this._exclusive(async () => {
+        await precheck();
+        const existing = this.registry.installed[id];
+        const existingManifest = existing ? await this._readInstalledManifest(id) : null;
+        const nonce = crypto.randomBytes(4).toString('hex');
+        const stageDir = path.join(this.skillsDir, `.stage-${id}-${nonce}`);
+        const targetDir = path.join(this.skillsDir, id);
+        const backupDir = path.join(this.skillsDir, `.backup-${id}-${nonce}`);
+        await fsp.cp(extracted.packageRoot, stageDir, { recursive: true, errorOnExist: false });
+        let movedOld = false;
+        try {
+          if (await exists(targetDir)) {
+            await fsp.rename(targetDir, backupDir);
+            movedOld = true;
+          }
+          await fsp.rename(stageDir, targetDir);
+        } catch (error) {
+          if (movedOld && !(await exists(targetDir)) && (await exists(backupDir))) {
+            await fsp.rename(backupDir, targetDir).catch(() => {});
+          }
+          await fsp.rm(stageDir, { recursive: true, force: true }).catch(() => {});
+          throw error;
+        }
+        if (movedOld) await fsp.rm(backupDir, { recursive: true, force: true }).catch(() => {});
+
+        const now = new Date().toISOString();
+        this.registry.installed[id] = {
+          version: extracted.manifest.version,
+          enabled: existing ? existing.enabled !== false : true,
+          installedAt: existing?.installedAt || now,
+          updatedAt: now,
+          source: 'remote',
+          stamp: `${Date.now().toString(36)}-${nonce}`
+        };
+        await writeJson(this.registryFile, this.registry);
+        await this._recordActivity({
+          type: existingManifest ? 'update' : 'install',
+          skillId: id,
+          skillName: extracted.manifest.name,
+          text: existingManifest ? `更新至 v${extracted.manifest.version}` : '安装到工作台'
+        });
+        return { id, enabled: this.registry.installed[id].enabled, updated: Boolean(existingManifest) };
       });
-      return { id, enabled: this.registry.installed[id].enabled, updated: Boolean(existingManifest) };
-    });
+    } finally {
+      await fsp.rm(tempRoot, { recursive: true, force: true }).catch(() => {});
+    }
   }
 
   async uninstallSkill(id) {
@@ -621,6 +587,93 @@ class SkillService {
       });
       return { id, enabled: entry.enabled };
     });
+  }
+
+  async _extractZipBuffer(zipBuffer, tempRoot, { expectedManifest = null } = {}) {
+    if (!Buffer.isBuffer(zipBuffer) || zipBuffer.length > MAX_ZIP_BYTES) {
+      throw new AppError('INVALID_PACKAGE', '技能包超过 25 MB 上限。');
+    }
+    let zip;
+    try {
+      zip = new AdmZip(zipBuffer);
+    } catch {
+      throw new AppError('INVALID_PACKAGE', '无法读取这个压缩包，请确认它是有效的 ZIP 技能包。');
+    }
+    const allEntries = zip.getEntries();
+    if (allEntries.length > MAX_ZIP_ENTRIES) {
+      throw new AppError('INVALID_PACKAGE', '技能包内文件数量过多。');
+    }
+    const entries = allEntries.filter((entry) => !entry.isDirectory);
+    if (!entries.length) throw new AppError('INVALID_PACKAGE', '技能包是空的。');
+    let declaredTotal = 0;
+    const prepared = [];
+    for (const entry of entries) {
+      const rawName = String(entry.entryName || '').replace(/\\/g, '/');
+      if (!rawName || rawName.includes('\0') || rawName.startsWith('/') || /^[a-zA-Z]:/.test(rawName)) {
+        throw new AppError('INVALID_PACKAGE', '技能包内包含不安全的文件路径。');
+      }
+      const normalized = path.posix.normalize(rawName);
+      if (normalized === '..' || normalized.startsWith('../') || normalized.includes('/../')) {
+        throw new AppError('INVALID_PACKAGE', '技能包内包含不安全的文件路径。');
+      }
+      const declared = Number(entry.header?.size ?? 0);
+      declaredTotal += Number.isFinite(declared) ? declared : 0;
+      if (declaredTotal > MAX_EXTRACTED_BYTES) {
+        throw new AppError('INVALID_PACKAGE', '技能包解压后的体积超过 20 MB 上限。');
+      }
+      prepared.push({ entry, normalized });
+    }
+    await fsp.mkdir(tempRoot, { recursive: true });
+    let actualTotal = 0;
+    for (const { entry, normalized } of prepared) {
+      const target = path.resolve(tempRoot, normalized);
+      const rel = path.relative(tempRoot, target);
+      if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) {
+        throw new AppError('INVALID_PACKAGE', '技能包内包含不安全的文件路径。');
+      }
+      const data = entry.getData();
+      actualTotal += data.length;
+      if (actualTotal > MAX_EXTRACTED_BYTES) {
+        throw new AppError('INVALID_PACKAGE', '技能包解压后的体积超过 20 MB 上限。');
+      }
+      await fsp.mkdir(path.dirname(target), { recursive: true });
+      await fsp.writeFile(target, data);
+    }
+
+    let packageRoot = tempRoot;
+    if (!(await exists(path.join(tempRoot, 'manifest.json')))) {
+      const children = (await fsp.readdir(tempRoot, { withFileTypes: true })).filter((item) => item.isDirectory());
+      const candidates = [];
+      for (const child of children) {
+        if (await exists(path.join(tempRoot, child.name, 'manifest.json'))) {
+          candidates.push(path.join(tempRoot, child.name));
+        }
+      }
+      if (candidates.length !== 1) {
+        throw new AppError('INVALID_PACKAGE', '技能包根部需要包含 manifest.json（或仅有一层同名的技能文件夹）。');
+      }
+      packageRoot = candidates[0];
+    }
+
+    const raw = await readJson(path.join(packageRoot, 'manifest.json'), null);
+    let manifest;
+    try {
+      manifest = normalizeManifest(raw, { forImport: true });
+    } catch (error) {
+      throw new AppError('INVALID_PACKAGE', `技能包清单无效：${error.message}`);
+    }
+    const entryFile = resolveInside(packageRoot, manifest.entry);
+    if (!(await exists(entryFile))) throw new AppError('INVALID_PACKAGE', `技能包缺少入口文件：${manifest.entry}`);
+    if (manifest.style && !(await exists(resolveInside(packageRoot, manifest.style)))) {
+      throw new AppError('INVALID_PACKAGE', `技能包缺少样式文件：${manifest.style}`);
+    }
+    if (expectedManifest) {
+      const expected = normalizeManifest(expectedManifest);
+      if (JSON.stringify(manifest) !== JSON.stringify(expected)) {
+        throw new AppError('INVALID_PACKAGE', '技能包内容与技能库清单不一致，请刷新技能库后重试。');
+      }
+    }
+    return { manifest, packageRoot };
   }
 
   async importSkillFromZip(zipPath) {
@@ -881,6 +934,7 @@ class SkillService {
 
 module.exports = {
   SkillService,
+  SkillCatalogService,
   AppError,
   normalizeManifest,
   normalizeDownloads,

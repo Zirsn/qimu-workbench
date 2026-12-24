@@ -230,6 +230,8 @@ h1, h2, h3, p { overflow-wrap: break-word; }
 }
 .btn--secondary { background: #fff; border-color: var(--line-strong); color: var(--ink); box-shadow: 0 1px 2px rgba(37, 50, 45, 0.03); }
 .btn--secondary:hover:not(:disabled) { background: var(--surface-soft); border-color: #c6beae; }
+.btn--update { background: var(--brand-soft); border-color: #cbded3; color: var(--brand); }
+.btn--update:hover:not(:disabled) { background: #deece4; border-color: #b3cfbf; transform: translateY(-1px); }
 .btn--ghost { background: transparent; color: var(--ink-soft); }
 .btn--ghost:hover:not(:disabled) { background: rgba(49, 91, 79, 0.07); color: var(--ink); }
 .btn--ghost-danger { background: transparent; color: var(--danger); }
@@ -425,6 +427,8 @@ h1, h2, h3, p { overflow-wrap: break-word; }
 .quiet-callout > div { flex: 1; min-width: 0; }
 .quiet-callout h3 { margin: 0 0 3px; color: var(--ink); font-size: 13.5px; font-weight: 700; }
 .quiet-callout p { margin: 0; color: var(--ink-soft); font-size: 12px; line-height: 1.75; }
+.desk-loading { display: flex; align-items: center; gap: 9px; min-height: 94px; padding: 0 4px; color: var(--ink-soft); font-size: 12px; line-height: 1.7; }
+.desk-loading .icon, .desk-loading .spinner { flex: none; color: var(--brand); }
 
 /* ------------------------------ 技能卡片与网格 ------------------------------ */
 
@@ -497,6 +501,25 @@ h1, h2, h3, p { overflow-wrap: break-word; }
 .skill-card-actions { display: flex; align-items: center; gap: 6px; }
 
 /* ------------------------------ 技能中心 ------------------------------ */
+
+.catalog-sync {
+  display: flex; align-items: center; gap: 11px;
+  margin-bottom: 16px; padding: 11px 13px;
+  border: 1px solid var(--line); border-radius: 14px;
+  background: rgba(255, 255, 255, 0.62);
+}
+.catalog-sync-icon {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 32px; height: 32px; border-radius: 10px;
+  background: var(--brand-soft); color: var(--brand);
+}
+.catalog-sync-text { display: flex; flex: 1; flex-direction: column; gap: 1px; min-width: 0; }
+.catalog-sync-text strong { color: var(--ink); font-size: 12px; font-weight: 700; line-height: 1.6; }
+.catalog-sync-text span { color: var(--ink-soft); font-size: 11px; line-height: 1.65; }
+.catalog-sync .btn { flex: none; }
+.catalog-sync.is-warn { border-color: #e7d8bf; background: #fcf8f0; }
+.catalog-sync.is-warn .catalog-sync-icon { background: #f8eedf; color: #996e34; }
+.catalog-sync.is-loading .catalog-sync-icon { color: var(--brand); }
 
 .catalog-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; margin-bottom: 17px; }
 .filter-tabs { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 4px; border-radius: 13px; background: #ece8e0; }
@@ -585,6 +608,18 @@ h1, h2, h3, p { overflow-wrap: break-word; }
 }
 .drawer-tagline { margin: 0; color: var(--ink-soft); font-size: 12px; line-height: 1.65; }
 .drawer-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 13px; margin-top: 13px; color: var(--muted); font-size: 11px; }
+.drawer-update {
+  display: flex; align-items: center; gap: 10px;
+  padding: 11px 25px; border-bottom: 1px solid #ecdfc7; background: #fbf4e6;
+}
+.drawer-update-icon {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 32px; height: 32px; border-radius: 10px; background: #f7e9cf; color: #996a2c;
+}
+.drawer-update > div { flex: 1; min-width: 0; }
+.drawer-update strong { display: block; color: #6d512a; font-size: 12px; line-height: 1.6; }
+.drawer-update p { margin: 1px 0 0; color: #8d744f; font-size: 11px; line-height: 1.55; }
+.drawer-update .btn { flex: none; }
 .drawer-body { display: flex; flex-direction: column; flex: 1; gap: 19px; padding: 19px 25px 25px; }
 .drawer-section h3 {
   margin: 0 0 8px; color: #7d857d; font-size: 11px; font-weight: 700;

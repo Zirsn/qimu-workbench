@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { startCatalogServer } from '../helpers/catalog-fixture.mjs';
 
 const require = createRequire(import.meta.url);
 const { DownloadService, assertDownloadUrl } = require('../../src/main/download-service.js');
@@ -203,8 +204,13 @@ test('下载地址校验：只允许公共 HTTPS 地址，拒绝本机、私网�
 test('下载清单：真实技能服务中只有声明下载权限的已启用技能才能读取清单', async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'qimu-download-catalog-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  const skillService = new SkillService({ userDataDir: dir, resourcesSkillsDir: skillsDir, appVersion: '1.1.0' });
+  const server = await startCatalogServer();
+  t.after(() => server.close());
+  const skillService = new SkillService({
+    userDataDir: dir, appVersion: '1.2.0', catalogUrl: server.catalogUrl, catalogMirrors: ['']
+  });
   await skillService.init();
+  await skillService.refreshCatalog();
   await skillService.installFromCatalog('python-studio');
   await skillService.installFromCatalog('chinese-chess');
   const downloadDir = path.join(dir, 'Qimu Downloads');

@@ -33,6 +33,7 @@ const api = {
   uninstallSkill: (id) => call('skills:uninstall', { id }),
   setSkillEnabled: (id, enabled) => call('skills:set-enabled', { id, enabled: Boolean(enabled) }),
   importSkill: () => call('skills:import'),
+  refreshSkillCatalog: () => call('skills:refresh-catalog'),
 
   getSettings: () => call('settings:get'),
   updateSettings: (patch) => call('settings:update', plainValue(patch)),
@@ -59,6 +60,15 @@ api.onDownloadsChanged = (callback) => {
   };
   ipcRenderer.on('downloads:changed', listener);
   return () => ipcRenderer.removeListener('downloads:changed', listener);
+};
+
+api.onSkillCatalogChanged = (callback) => {
+  if (typeof callback !== 'function') return () => {};
+  const listener = (_event, payload) => {
+    try { callback(payload); } catch { /* the view may have been replaced while an update arrived */ }
+  };
+  ipcRenderer.on('catalog:changed', listener);
+  return () => ipcRenderer.removeListener('catalog:changed', listener);
 };
 
 contextBridge.exposeInMainWorld('qimu', Object.freeze(api));
