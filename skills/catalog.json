@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "repository": "https://github.com/Zirsn/qimu-workbench",
-  "updatedAt": "2026-12-24T16:28:16.754Z",
+  "updatedAt": "2026-12-24T16:29:15.716Z",
   "skills": [
     {
       "id": "java-studio",
@@ -76,7 +76,7 @@
       "package": {
         "path": "packages/java-studio-1.1.0.zip",
         "size": 15631,
-        "sha256": "2443284a4023d98a5ec4a584d23e526511561b66ebd60318e74643c2ea2333ea"
+        "sha256": "d55020fdd17c1421cab221c56bd5942dfa6a86205bca2926747afa628369e945"
       }
     },
     {
@@ -152,7 +152,7 @@
       "package": {
         "path": "packages/python-studio-1.1.0.zip",
         "size": 15535,
-        "sha256": "dbe4ed86583e4fe98aade4c49c9f0c5bac497d4802c217ad9cacce4b77b492d1"
+        "sha256": "b8ccdbeaac223844e43a5caa6b32bf308b49416df31c52c79fc53214fd4c5911"
       }
     },
     {
@@ -191,7 +191,7 @@
       "package": {
         "path": "packages/chinese-chess-1.0.0.zip",
         "size": 18823,
-        "sha256": "a6686e3d4da4f75084b98f9493881af3cb6d8607cdf2cd8e4689ff8bc48ba4d4"
+        "sha256": "00c579a40d19b5ad032aa02d5a1e45c4dbd1aaea0479647b63f2f99e22a94b75"
       }
     },
     {
@@ -230,7 +230,7 @@
       "package": {
         "path": "packages/junqi-flip-1.0.0.zip",
         "size": 26605,
-        "sha256": "481a766468d03f0e7a4651fc0b269c40153648b60d61c501e42b3abd29ae079b"
+        "sha256": "40a74b98d6cc0d8563ea57c85762d1411f13bad0fe81ccd21e27f5c8a6500005"
       }
     }
   ]

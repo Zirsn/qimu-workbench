@@ -25,7 +25,8 @@ test('目录打包：固定时间戳与排序，同一份源文件产出字节�
   const zip = new AdmZip(first);
   assert.deepEqual(zip.getEntries().map((entry) => entry.entryName), ['app.js', 'index.html', 'style.css']);
   assert.equal(zip.readAsText('index.html'), '<!doctype html><title>示例</title>');
-  assert.equal(zip.getEntries()[0].header.time.toISOString(), '2026-01-01T00:00:00.000Z');
+  // 直接比较 DOS 时间字段，不依赖测试进程所在时区。
+  assert.equal(zip.getEntries()[0].header.timeval, 0x00210000);
 });
 
 test('技能库构建：生成索引与包、更新版本时清理旧包，并能检测过期产物', async (t) => {

@@ -23,7 +23,9 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SKILLS_DIR = path.join(ROOT, 'skills');
 const PACKAGES_RELATIVE = 'packages';
 const REPOSITORY = 'https://github.com/Zirsn/qimu-workbench';
-const FIXED_ZIP_TIME = new Date(Date.UTC(2026, 0, 1, 0, 0, 0));
+// adm-zip 用本地时区把 Date 转成 DOS 时间；直接写 DOS 字段才能跨时区保持字节一致。
+// 0x00210000 = 1980-01-01 00:00:00（ZIP 能表示的最早时间）。
+const FIXED_DOS_TIME = 0x00210000;
 const IGNORED_FILES = new Set(['.DS_Store', 'Thumbs.db', 'desktop.ini', '.gitkeep']);
 
 function sha256(buffer) {
@@ -55,14 +57,14 @@ async function collectFiles(directory, base = directory, collected = []) {
   return collected;
 }
 
-/** 固定时间戳与属性，保证同一份源文件每次打出的 ZIP 字节级一致。 */
+/** 固定时间戳与属性，保证同一份源文件在任何时区打出的 ZIP 字节级一致。 */
 export function makeReproducibleZip(files) {
   const zip = new AdmZip();
   const sorted = [...files].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   for (const file of sorted) {
     zip.addFile(file.name, file.data);
     const entry = zip.getEntries()[zip.getEntries().length - 1];
-    entry.header.time = FIXED_ZIP_TIME;
+    entry.header.timeval = FIXED_DOS_TIME;
     entry.attr = 0;
   }
   return zip.toBuffer();
