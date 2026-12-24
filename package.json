@@ -1,6 +1,6 @@
 {
   "name": "qimu-workbench",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "栖木 · 安静、克制的模块化桌面工作台：从 GitHub 技能库按需安装下载、棋牌、计时等技能。",
   "main": "src/main/main.js",
   "private": true,
