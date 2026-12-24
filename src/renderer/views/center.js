@@ -236,6 +236,6 @@ export function renderSidebar(sidebar, ctx) {
     </div>
 
     <div class="sidebar-foot">
-      <p class="sidebar-version">栖木 v${esc(state.app?.version || '1.2.0')} · 模块工作台</p>
+      <p class="sidebar-version">栖木 v${esc(state.app?.version || '1.2.1')} · 模块工作台</p>
     </div>`;
 }

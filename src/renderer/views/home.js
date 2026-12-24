@@ -160,7 +160,7 @@ export function renderHome(root, ctx) {
 
       <footer class="home-footer">
         <span>${icon('leaf', 14)}栖木 · 把需要的，装进工作台。</span>
-        <span>版本 v${esc(state.app?.version || '1.2.0')}</span>
+        <span>版本 v${esc(state.app?.version || '1.2.1')}</span>
       </footer>
     </div>`;
 }

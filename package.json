@@ -1,11 +1,11 @@
 {
   "name": "qimu-workbench",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "栖木 · 安静、克制的模块化桌面工作台：从 GitHub 技能库按需安装下载、棋牌、计时等技能。",
   "main": "src/main/main.js",
   "private": true,
   "author": "Qimu",
-  "license": "MIT",
+  "license": "LGPL-3.0-only",
   "scripts": {
     "start": "electron .",
     "dev": "electron .",
@@ -37,6 +37,16 @@
     "files": [
       "src/**/*",
       "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "LICENSE",
+        "to": "LICENSE.txt"
+      },
+      {
+        "from": "COPYING",
+        "to": "COPYING.txt"
+      }
     ],
     "asar": true,
     "win": {

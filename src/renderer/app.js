@@ -522,7 +522,7 @@ async function handleSkillRequest(method, params, active) {
   switch (method) {
     case 'ready':
       return {
-        appVersion: ctx.state.app?.version || '1.2.0',
+        appVersion: ctx.state.app?.version || '1.2.1',
         skillId: active.id
       };
     case 'storage.get':

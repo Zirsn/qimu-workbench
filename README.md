@@ -20,19 +20,19 @@
 - **真正可玩、可用**：两种棋都能与三档本地 AI 完整对弈；另附可导入的「片刻 · 专注计时」示例技能。
 - **安静克制的美化**：墨绿、米白与暖灰配色，衬线标题搭配清晰的无衬线正文，桌面工具式的克制表达。
 
-当前版本 **v1.2.0**，目标平台为 Windows 10 / 11 x64。界面使用系统自带字体，不加载在线字体或统计脚本。
+当前版本 **v1.2.1**，目标平台为 Windows 10 / 11 x64。界面使用系统自带字体，不加载在线字体或统计脚本。v1.2.1 的功能与 v1.2.0 相同，变更的是项目许可证（见文末「许可」）。
 
 ## 直接使用
 
 前往 [GitHub Releases](https://github.com/Zirsn/qimu-workbench/releases/latest) 下载最新发行版：
 
-1. 下载并运行 [`Qimu-Setup-1.2.0.exe`](https://github.com/Zirsn/qimu-workbench/releases/download/v1.2.0/Qimu-Setup-1.2.0.exe)，按向导安装。安装程序可选择目录，会创建桌面与开始菜单的「栖木」快捷方式。
+1. 下载并运行 [`Qimu-Setup-1.2.1.exe`](https://github.com/Zirsn/qimu-workbench/releases/download/v1.2.1/Qimu-Setup-1.2.1.exe)，按向导安装。安装程序可选择目录，会创建桌面与开始菜单的「栖木」快捷方式。
 2. 也可以在本地源码目录执行 `npm run pack` 后，运行免安装版 `dist/win-unpacked/Qimu.exe`。
-3. 发行版附件中的 [`SHA256SUMS.txt`](https://github.com/Zirsn/qimu-workbench/releases/download/v1.2.0/SHA256SUMS.txt) 可用于核对安装包。
+3. 发行版附件中的 [`SHA256SUMS.txt`](https://github.com/Zirsn/qimu-workbench/releases/download/v1.2.1/SHA256SUMS.txt) 可用于核对安装包。
 
 > 当前安装程序**未配置代码签名证书**。如果 Windows SmartScreen 提示来源未知，这属于未签名应用的正常提示：可点击「更多信息 → 仍要运行」，或自行从源码构建。
 >
-> SHA-256（Qimu-Setup-1.2.0.exe）：`02262b54afd32fbe96d46072b7c6df182050cf607d48dca4e7c821494c9903d7`
+> SHA-256（Qimu-Setup-1.2.1.exe）：`f42add21aa75f015330b2bca65d839ebe931c2480acbed3a19556a5332926e23`
 
 首次打开后，应用会从本仓库同步技能目录。点击左侧「技能中心」，挑选模块并点击「安装」；安装时才会下载并校验对应的技能包。装好的技能出现在左侧「我的模块」中，点击即可打开。
 
@@ -158,7 +158,7 @@ npm start
 | `npm run catalog:check` | 校验仓库里的技能目录与 ZIP 是否为最新（CI 使用）。 |
 | `npm run make:example` | 把 `examples/focus-timer-source` 打成可导入的示例 ZIP。 |
 | `npm run pack` | 生成免安装版 `dist/win-unpacked/Qimu.exe`。 |
-| `npm run dist` | 生成 NSIS 安装包 `dist/Qimu-Setup-1.2.0.exe`。 |
+| `npm run dist` | 生成 NSIS 安装包 `dist/Qimu-Setup-1.2.1.exe`。 |
 
 端到端验收默认使用系统临时目录中的隔离用户数据与下载目录，不会改动真实使用数据或下载文件夹；截图输出到 `test-results/e2e`。测试会启动本机回环地址上的临时技能库服务，真实走完目录拉取、ZIP 下载、SHA-256 校验、安装、更新与缓存回退；Java / Python 安装包页面的传输层则替换为确定性状态机，避免依赖外网速度或真的拉起安装程序。权限、IPC、SDK 桥接、持久化与界面均为真实运行。
 
@@ -183,8 +183,8 @@ node tests/e2e/run-e2e.mjs
 
 - **单元与集成测试 59 / 59 通过**：技能目录构建与可复现 ZIP、技能库解析 / 镜像回退 / 缓存、技能权限与安装 / 导入 / 更新 / 设置、下载清单与官方包下载服务（进度、取消、重试、校验标记复用、摘要不符拒绝、跳转防护、长度不符、并发合并、停用取消）、象棋规则与 AI、翻翻棋规则与 AI、本机环境探测。
 - **桌面端端到端验收通过（10 个阶段）**：覆盖首次从技能库同步、按需下载四个 ZIP 并校验安装、实际打开中国象棋落子并等待 AI 应对再悔棋、打开军棋翻子并由 AI 应对再悔棋、导入示例技能包、详情抽屉、Python / Java 选择版本 → 下载 → 取消 → 重试 → 校验 → 完成 → 定位 / 打开 / 官方发布页、专注计时、使用记录、偏好设置、停用 / 启用 / 卸载确认、技能库刷新与覆盖升级（保留技能本地数据）、断网重启使用缓存目录以及恢复网络后重新同步。同一套验收也已在打包后的 `dist/win-unpacked/Qimu.exe` 上通过。
-- **真实官方安装包下载实测通过（v1.1.0 起）**：通过应用真实的下载服务从官方地址下载并校验了 Python 3.14.11（`python-3.14.11-amd64.exe`，33,396,784 字节）与 Eclipse Temurin JDK 25 MSI（116,097,024 字节）。两者 SHA-256 均与清单一致，Windows 数字签名均为 `Valid`。v1.2.0 未改变官方包下载服务；测试仍有单元与状态机验收覆盖。
-- **Windows 安装包构建成功**：`dist/Qimu-Setup-1.2.0.exe`（NSIS，x64，115.99 MB / 121,624,549 字节，SHA-256 见上方）。安装包自身未进行代码签名。
+- **真实官方安装包下载实测通过（v1.1.0 起）**：通过应用真实的下载服务从官方地址下载并校验了 Python 3.14.11（`python-3.14.11-amd64.exe`，33,396,784 字节）与 Eclipse Temurin JDK 25 MSI（116,097,024 字节）。两者 SHA-256 均与清单一致，Windows 数字签名均为 `Valid`。v1.2.0 与 v1.2.1 未改变官方包下载服务；测试仍有单元与状态机验收覆盖。
+- **Windows 安装包构建成功**：`dist/Qimu-Setup-1.2.1.exe`（NSIS，x64，未签名）。SHA-256 记录在 `dist/SHA256SUMS.txt` 与对应 GitHub Release 附件中。应用资源目录同时附带 `LICENSE.txt` 与 `COPYING.txt`。
 
 ## 项目结构
 
@@ -244,4 +244,8 @@ node tests/e2e/run-e2e.mjs
 
 ## 许可
 
-MIT（见 [LICENSE](LICENSE)）。
+**GNU Lesser General Public License v3.0 only**（SPDX：`LGPL-3.0-only`）© 2026 Qimu。
+
+- [LICENSE](LICENSE) 是 GNU LGPL v3 全文；LGPL v3 引用的 [COPYING](COPYING) 是 GNU GPL v3 全文（详见 `package.json` 的 `license` 字段）。
+- LGPL v3 是自由/开源许可证，**允许商业使用**；但分发软件或修改版时须遵守许可证的声明、源码提供与组合作品条件。如果你的目标是禁止商业使用，LGPL v3 并不实现这一目标，需要选择其他许可证。
+- `v1.2.0` 及更早版本按其发布时的 MIT 许可证提供；已经授予的许可不可撤回。`v1.2.1` 起的新版本采用 LGPL-3.0-only。

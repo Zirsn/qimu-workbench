@@ -292,7 +292,7 @@ try {
   await page.waitForSelector('.hero-title');
   await waitForCatalogReady(4);
   const initial = await page.evaluate(() => window.qimu.bootstrap());
-  assert.equal(initial.app.version, '1.2.0');
+  assert.equal(initial.app.version, '1.2.1');
   assert.equal(initial.skills.length, 4);
   assert.ok(initial.skills.every((skill) => skill.installed === false && skill.enabled === false));
   assert.deepEqual(initial.skills.map((skill) => skill.id), ['java-studio', 'python-studio', 'chinese-chess', 'junqi-flip']);
@@ -684,7 +684,7 @@ try {
   const cachedSync = await page.locator('.catalog-sync').innerText();
   assert.match(cachedSync, /GitHub 技能库已同步/);
   assert.equal(await page.locator('#catalog-grid .skill-card').count(), 5, '离线时仍保留 4 个缓存技能和本地导入的计时器');
-  assert.match(await page.locator('#sidebar').innerText(), /v1\.2\.0/);
+  assert.match(await page.locator('#sidebar').innerText(), /v1\.2\.1/);
   assert.doesNotMatch(await page.locator('#sidebar').innerText(), /本地优先/);
 
   const offlineChess = await openSkill('chinese-chess', '#xq-board');
