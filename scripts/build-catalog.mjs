@@ -57,13 +57,17 @@ async function collectFiles(directory, base = directory, collected = []) {
   return collected;
 }
 
-/** 固定时间戳与属性，保证同一份源文件在任何时区打出的 ZIP 字节级一致。 */
+/**
+ * 固定时间戳、属性，并以 STORED 方式保存文件。
+ * 技能包只有几十 KB；不压缩可避开不同 Node / zlib 版本造成的压缩字节差异，
+ * 让 Windows 本地和 Linux CI 打出字节级一致的 ZIP。
+ */
 export function makeReproducibleZip(files) {
   const zip = new AdmZip();
   const sorted = [...files].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   for (const file of sorted) {
-    zip.addFile(file.name, file.data);
-    const entry = zip.getEntries()[zip.getEntries().length - 1];
+    const entry = zip.addFile(file.name, file.data);
+    entry.header.method = 0; // STORED
     entry.header.timeval = FIXED_DOS_TIME;
     entry.attr = 0;
   }
